@@ -1,0 +1,1 @@
+{"id":"localmeter","name":"Local Meter","displayType":"windows","fields":[],"request":{"url":"http://127.0.0.1:18741/quota.json","method":"GET"},"mapping":{"windows":[{"level":"5h","usedPath":"used","capPath":"limit"}]}}

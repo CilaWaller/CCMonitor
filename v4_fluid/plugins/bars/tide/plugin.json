@@ -1,0 +1,8 @@
+{
+  "Id": "tide",
+  "Name": "潮汐 · 流线",
+  "Version": 1,
+  "Engine": "tide",
+  "Width": 112,
+  "Gap": 3
+}

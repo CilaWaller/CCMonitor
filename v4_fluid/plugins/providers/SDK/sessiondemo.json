@@ -1,0 +1,8 @@
+{
+  "id":"sessiondemo",
+  "name":"Session Demo",
+  "adapterVersion":1,
+  "description":"仅用于本机两步会话验证，不需要真实账号。",
+  "displayType":"windows",
+  "fields":[]
+}

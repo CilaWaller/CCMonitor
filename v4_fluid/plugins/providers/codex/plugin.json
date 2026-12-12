@@ -1,0 +1,6 @@
+{
+  "Id": "codex",
+  "Name": "OpenAI Codex (ChatGPT Plan)",
+  "Version": 1,
+  "Engine": "codex"
+}

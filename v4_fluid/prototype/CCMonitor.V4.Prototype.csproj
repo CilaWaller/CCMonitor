@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DebugType>none</DebugType><DebugSymbols>false</DebugSymbols><PathMap>$(MSBuildProjectDirectory)=/_/app</PathMap>
+    <!-- 版本号单一来源：v4_fluid\VERSION.txt。
+         改版本只改那一个文件，csproj / FileVersion / 安装包名 / 页脚 / 设置页全部自动跟随。
+         之前 4.1.1 与 4.1.2 并存，就是因为版本号散落在五六处各自硬编码。 -->
+    <CcmVersionFile>$(MSBuildThisFileDirectory)..\VERSION.txt</CcmVersionFile>
+    <CcmVersion Condition="Exists('$(CcmVersionFile)')">$([System.IO.File]::ReadAllText('$(CcmVersionFile)').Trim())</CcmVersion>
+    <CcmVersion Condition="'$(CcmVersion)' == ''">0.0.0</CcmVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 本地回归工程与解包后的验证副本不参与生产项目通配编译。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);build\**;artifacts\**;dist\**</DefaultItemExcludes>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <UseWinUI>true</UseWinUI>
+    <EnableCoreMrtTooling>true</EnableCoreMrtTooling>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 品牌图标：tools\make-app-icon.ps1 生成，exe/任务栏/托盘/快捷方式同源 -->
+    <ApplicationIcon>Assets\CCMonitor.ico</ApplicationIcon>
+    <!-- 版本号来自 ..\VERSION.txt，见文件顶部 PropertyGroup -->
+    <Version>$(CcmVersion)</Version>
+    <FileVersion>$(CcmVersion).0</FileVersion>
+    <InformationalVersion>$(CcmVersion)</InformationalVersion>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <RootNamespace>CCMonitor.V4.Prototype</RootNamespace>
+    <AssemblyName>CCMonitor.V4.Prototype</AssemblyName>
+    <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 固定 1.8：2.7 的自包含发布缺少合并后的 resources.pri，装包启动即报 themeresources.xaml 找不到 -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <!-- 显式钉住 WinUI 精确版本：Win2D 1.4.0 声明依赖 WinUI >= 1.8.260204000，
+         而离线源只有 1.8.260803003。不钉住时 restore 会去联网拉 260204000，
+         撞上本机 NuGet v3-cache 的 ACL 问题直接失败（Access denied）。 -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260803003" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" NoWarn="NU1603" />
+    <!-- 软路由页：SSH 会话（单会话复用、主机指纹、命令超时） -->
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\core_dll\build\ccm_core.dll" Link="ccm_core.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 供应商品牌标（火山方舟官方 mark，透明底 PNG） -->
+    <Content Include="Assets\providers\volcengine.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- 离线 OUI 前缀表（IEEE MA-L 全量，40k+ 条；设备台账厂商列用） -->
+    <Content Include="Assets\oui.csv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 缩略图由实际屏保引擎在演示模式渲染，与注册版式同名。 -->
+
+    <!-- 供应商插件规范：设置页「插件规范」按钮直接打开，安装包随附。 -->
+    <None Include="docs\provider-plugin-spec.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>
+
+
+
+
+

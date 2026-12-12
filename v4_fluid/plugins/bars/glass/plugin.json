@@ -1,0 +1,8 @@
+{
+  "Id": "glass",
+  "Name": "原生 · 微点",
+  "Version": 1,
+  "Engine": "glass",
+  "Width": 112,
+  "Gap": 6
+}

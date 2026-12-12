@@ -1,0 +1,48 @@
+{
+  "id": "commandcode",
+  "name": "CommandCode",
+  "vendor": "Command Code",
+  "icon": "CC",
+  "accent": "#4B5BFF",
+  "description": "Command Code Studio：5 小时 / 周 / 月三个额度窗口；GOAT 月度上限 $70。",
+  "displayType": "windows",
+  "fields": [
+    {
+      "key": "apiKey",
+      "label": "API Key",
+      "hint": "Studio 生成的 user_… key；留空则自动读取 ~/.commandcode/auth.json 或 COMMAND_CODE_API_KEY",
+      "secret": true,
+      "required": false
+    }
+  ],
+  "request": {
+    "url": "https://api.commandcode.ai/alpha/billing/credits",
+    "method": "GET",
+    "headers": {
+      "Authorization": "Bearer {apiKey}",
+      "Accept": "application/json"
+    }
+  },
+  "mapping": {
+    "windows": [
+      {
+        "level": "5h",
+        "usedPath": "windowLimits.fiveHour.used",
+        "capPath": "windowLimits.fiveHour.cap",
+        "resetPath": "windowLimits.fiveHour.resetAt"
+      },
+      {
+        "level": "weekly",
+        "usedPath": "windowLimits.weekly.used",
+        "capPath": "windowLimits.weekly.cap",
+        "resetPath": "windowLimits.weekly.resetAt"
+      },
+      {
+        "level": "monthly",
+        "label": "月",
+        "remainingPath": "credits.monthlyCredits",
+        "cap": 70
+      }
+    ]
+  }
+}

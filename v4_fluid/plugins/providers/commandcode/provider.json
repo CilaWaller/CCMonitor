@@ -1,0 +1,19 @@
+{
+  "id": "commandcode",
+  "name": "CommandCode",
+  "vendor": "Command Code",
+  "icon": "CC",
+  "accent": "#4B5BFF",
+  "description": "可使用本机 CLI 登录状态，也可填写 API Key。",
+  "displayType": "windows",
+  "fields": [
+    {
+      "key": "apiKey",
+      "label": "API Key",
+      "hint": "Studio 生成的 user_… key；留空则自动读取 ~/.commandcode/auth.json 或 COMMAND_CODE_API_KEY",
+      "secret": true,
+      "required": false
+    }
+  ],
+  "adapterVersion": 1
+}

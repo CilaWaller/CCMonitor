@@ -1,0 +1,8 @@
+{
+  "Id": "tile-dot",
+  "Name": "点阵卡片",
+  "Version": 1,
+  "Engine": "tile-dot",
+  "Width": 112,
+  "Gap": 6
+}
