@@ -114,6 +114,8 @@ CCMonitor 常驻任务栏与系统托盘，把 **AI Coding Plan 余量**、**设
 
 插件以当前用户权限运行，没有沙箱。仅安装可信插件，参阅 `v4_fluid/plugins` 下各目录的 `VIBE-CODING.md`。
 
+插件体系总览（目录布局、三类 ABI、SDK、构建打包与安全边界）见 [`v4_fluid/plugins/README.md`](v4_fluid/plugins/README.md)。
+
 ## 从源码构建
 
 使用 Windows x64、PowerShell 7、Windows SDK（含 makepri）、.NET SDK 8、MinGW-w64、CMake。根目录 `tools/dotnet` 与 `tools/mingw64` 指向各自安装目录，`v2_baseline/tools` 下放置 cmake 和 mingw64 目录或对应目录联接。构建安装器另需安装 Inno Setup 6 和 ChineseSimplified.isl 中文语言文件。工具链及 NuGet 缓存不入库。
