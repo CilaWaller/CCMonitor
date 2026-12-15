@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="v4_fluid/prototype/Assets/brand-mark-256.png" width="112" alt="CCMonitor">
+  <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/brand-mark-256.png" width="112" alt="CCMonitor">
 </p>
 
 <h1 align="center">CCMonitor V4</h1>
@@ -16,7 +16,7 @@
 
 CCMonitor 常驻任务栏与系统托盘，把 **AI Coding Plan 余量**、**设备状态** 与 **系统性能** 收进一条悬浮条和一个主窗口：打开总览看额度，切到设备看各台机器，点开性能看每核与 GPU 曲线。
 
-> 本分支（`V4`）独立维护 WinUI 3 版本；默认分支 `main` 保留早期 Python 版本。
+> WinUI 3 版本在 `V4` 分支独立维护；本分支（`main`）保留早期 Python 版本。
 
 ## 功能
 
@@ -48,41 +48,41 @@ CCMonitor 常驻任务栏与系统托盘，把 **AI Coding Plan 余量**、**设
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/axis.png" width="400" alt="霓虹节拍"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/axis.png" width="400" alt="霓虹节拍"><br>
       <b>霓虹节拍</b> · <code>axis</code>
     </td>
     <td align="center" width="50%">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/bento.png" width="400" alt="四窗"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/bento.png" width="400" alt="四窗"><br>
       <b>四窗</b> · <code>bento</code>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/dusk.png" width="400" alt="暮湾"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/dusk.png" width="400" alt="暮湾"><br>
       <b>暮湾</b> · <code>dusk</code>
     </td>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/editorial.png" width="400" alt="晨刊"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/editorial.png" width="400" alt="晨刊"><br>
       <b>晨刊</b> · <code>editorial</code>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/luna.png" width="400" alt="月相"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/luna.png" width="400" alt="月相"><br>
       <b>月相</b> · <code>luna</code>
     </td>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/poster.png" width="400" alt="满幅海报"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/poster.png" width="400" alt="满幅海报"><br>
       <b>满幅海报</b> · <code>poster</code>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/prism.png" width="400" alt="水墨山岚"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/prism.png" width="400" alt="水墨山岚"><br>
       <b>水墨山岚</b> · <code>prism</code>
     </td>
     <td align="center">
-      <img src="v4_fluid/prototype/Assets/SaverThemes/tide.png" width="400" alt="潮汐"><br>
+      <img src="https://raw.githubusercontent.com/CilaWaller/CCMonitor/V4/v4_fluid/prototype/Assets/SaverThemes/tide.png" width="400" alt="潮汐"><br>
       <b>潮汐</b> · <code>tide</code>
     </td>
   </tr>
@@ -114,7 +114,7 @@ CCMonitor 常驻任务栏与系统托盘，把 **AI Coding Plan 余量**、**设
 
 插件以当前用户权限运行，没有沙箱。仅安装可信插件，参阅 `v4_fluid/plugins` 下各目录的 `VIBE-CODING.md`。
 
-插件体系总览（目录布局、三类 ABI、SDK、构建打包与安全边界）见 [`v4_fluid/plugins/README.md`](v4_fluid/plugins/README.md)。
+插件体系总览（目录布局、三类 ABI、SDK、构建打包与安全边界）见 [`v4_fluid/plugins/README.md`](https://github.com/CilaWaller/CCMonitor/blob/V4/v4_fluid/plugins/README.md)。
 
 ## 从源码构建
 
