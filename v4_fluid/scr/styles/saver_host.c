@@ -801,6 +801,38 @@ static void paint_slot(saver_slot *s, HDC target)
     BitBlt(target, 0, 0, s->w, s->h, s->dc, 0, 0, SRCCOPY);
 }
 
+/* ---- display power -------------------------------------------------------
+ * 显示器断电会先于屏保超时发生（本机 2 分钟断电 / 5 分钟起屏保），
+ * 且断电/唤醒会让 D2D 设备丢失。运行期间显式保持显示器点亮，
+ * 唤醒后丢弃画布并重建主题资源。 */
+static void keep_display_awake(void)
+{
+    SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED);
+}
+
+static void release_display(void)
+{
+    SetThreadExecutionState(ES_CONTINUOUS);
+}
+
+static void recover_after_resume(void)
+{
+    int i;
+    keep_display_awake();
+    for (i = 0; i < H.slot_count; ++i) {
+        slot_canvas_destroy(&H.slots[i]);
+        if (H.slots[i].hwnd) {
+            SetWindowPos(H.slots[i].hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            InvalidateRect(H.slots[i].hwnd, NULL, FALSE);
+        }
+    }
+    CCM_STYLE.release();
+    sync_state();
+    CCM_STYLE.init(&g_state);
+    dbg_log("resume: canvases dropped, style re-initialised");
+}
+
 static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
@@ -931,6 +963,33 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_SYSCOMMAND:
         if (!H.preview) return 0;
         break;
+
+    case WM_POWERBROADCAST:
+        if (!H.preview && (wp == PBT_APMRESUMEAUTOMATIC || wp == PBT_APMRESUMESUSPEND))
+            recover_after_resume();
+        return TRUE;
+
+    case WM_DISPLAYCHANGE:
+        if (!H.preview) {
+            int i;
+            for (i = 0; i < H.slot_count; ++i) {
+                slot_canvas_destroy(&H.slots[i]);
+                if (H.slots[i].hwnd) InvalidateRect(H.slots[i].hwnd, NULL, FALSE);
+            }
+        }
+        return 0;
+
+    case WM_SIZE:
+        if (!H.preview && wp != SIZE_MINIMIZED) {
+            int ti = slot_index(hwnd);
+            if (ti >= 0) {
+                H.slots[ti].w = LOWORD(lp);
+                H.slots[ti].h = HIWORD(lp);
+                slot_canvas_destroy(&H.slots[ti]);
+                InvalidateRect(hwnd, NULL, FALSE);
+            }
+        }
+        return 0;
 
     case WM_DESTROY:
         PostQuitMessage(0);
@@ -1372,6 +1431,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
         LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         int preview = 0, preview_seconds = 0;
         HWND parent = NULL;
+        HANDLE saver_mutex = NULL;
         int i;
         int style_inited = 0;
 
@@ -1409,6 +1469,20 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
             preview = 0;
 
         H.preview = preview;
+
+        /* 单实例：Windows 的屏保触发与应用内空闲监控可能同时拉起 .scr，
+         * 两个全屏实例会互相抢置顶和输入队列。只保留第一个。 */
+        if (!preview) {
+            saver_mutex = CreateMutexW(NULL, TRUE, L"Local\\CCMonitor.Saver.SingleInstance");
+            if (saver_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+                CloseHandle(saver_mutex);
+                if (argv) LocalFree(argv);
+                if (g_dw) ((IUnknown *)g_dw)->lpVtbl->Release((IUnknown *)g_dw);
+                if (g_d2d) ((IUnknown *)g_d2d)->lpVtbl->Release((IUnknown *)g_d2d);
+                CoUninitialize();
+                return 0;
+            }
+        }
         for (i = 1; i < argc; ++i) {
             if (!wcsncmp(argv[i], L"/preview:", 9)) {
                 int seconds = _wtoi(argv[i] + 9);
@@ -1450,6 +1524,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
                 SetTimer(H.slots[0].hwnd, 3, (UINT)preview_seconds * 1000u, NULL);
             raise_windows();
             ShowCursor(FALSE);
+            keep_display_awake();
         }
 
         {
@@ -1476,7 +1551,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
             }
         }
 
-        if (!preview) ShowCursor(TRUE);
+        if (!preview) {
+            release_display();
+            ShowCursor(TRUE);
+        }
         {
             int wi;
             for (wi = 0; wi < H.slot_count; ++wi) slot_release(&H.slots[wi]);
@@ -1484,6 +1562,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
         H.slot_count = 0;
         core_close();
         if (style_inited) CCM_STYLE.release();
+        if (saver_mutex) { ReleaseMutex(saver_mutex); CloseHandle(saver_mutex); }
         if (argv) LocalFree(argv);
     }
 

@@ -1,0 +1,30 @@
+{
+  "id": "antigravity",
+  "name": "Google Antigravity",
+  "vendor": "Google",
+  "icon": "AG",
+  "accent": "#4285F4",
+  "description": "读取本机 Antigravity language_server 的两个模型池 5 小时 / 每周额度（自动发现，零云端轮询）",
+  "displayType": "windows",
+  "fields": [
+    {
+      "key": "address",
+      "label": "地址",
+      "hint": "留空 = 自动发现本机 language_server（可填端口或 http://127.0.0.1:端口）",
+      "secret": false,
+      "required": false
+    },
+    {
+      "key": "token",
+      "label": "CSRF Token",
+      "hint": "留空 = 自动从 daemon 会话文件读取",
+      "secret": true,
+      "required": false
+    }
+  ],
+  "cards": [
+    { "name": "Gemini", "fields": { "group": "gemini" } },
+    { "name": "Claude/Codex", "fields": { "group": "claude" } }
+  ],
+  "adapterVersion": 1
+}

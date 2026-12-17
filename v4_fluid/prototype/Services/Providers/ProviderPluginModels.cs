@@ -30,6 +30,19 @@ public sealed class ProviderPluginDefinition
     [JsonPropertyName("fields")] public List<ProviderPluginField> Fields { get; set; } = new();
     [JsonPropertyName("request")] public ProviderPluginRequest Request { get; set; } = new();
     [JsonPropertyName("mapping")] public ProviderPluginMapping Mapping { get; set; } = new();
+
+    /// <summary>
+    /// 一次添加生成多个账号（每账号一张卡片），例如 Google Antigravity 的
+    /// Gemini 与 Claude/GPT 两个配额池。每项给出名称后缀和注入的字段值；
+    /// 为空时一次添加仍只建一个账号。
+    /// </summary>
+    [JsonPropertyName("cards")] public List<ProviderPluginCard> Cards { get; set; } = new();
+}
+
+public sealed class ProviderPluginCard
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = string.Empty;
+    [JsonPropertyName("fields")] public Dictionary<string, string> Fields { get; set; } = new();
 }
 
 public sealed class ProviderPluginField

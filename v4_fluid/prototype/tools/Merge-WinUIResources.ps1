@@ -1,4 +1,4 @@
-# Merge WinUI resources from this publish, even if the SDK generated an empty pri.resfiles on clean builds.
+﻿# Merge WinUI resources from this publish, even if the SDK generated an empty pri.resfiles on clean builds.
 param([string]$Configuration = 'Release',
       [string]$MakePri = 'C:\Program Files (x86)\Windows Kits\10\bin\x64\makepri.exe')
 $ErrorActionPreference = 'Stop'

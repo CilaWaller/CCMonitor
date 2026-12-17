@@ -23,6 +23,8 @@
 AppId={{C4E8B7A1-3D52-4F96-9A1E-8B2C5D7F6E03}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+; 安装包 exe 自身的文件版本（资源管理器「属性 → 详细信息」），之前为空。
+VersionInfoVersion={#MyAppVersion}
 AppVerName={#MyAppName} V4
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\CCMonitor

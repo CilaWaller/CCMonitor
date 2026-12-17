@@ -769,7 +769,6 @@ public static partial class TaskbarBarWindow
     private const double TileBaseBarH = 64.0;   // 卡片 54 + 上下 outer 5×2
     private const double TileBaseOuter = 5.0;
     private const double TileBaseGap = 6.0;
-    private const double TileMaxWidthRatio = 0.26; // 延续已验收的约 26% 横向占比上限
 
     private static void PositionAndPaintTiles(Bar entry,
         IReadOnlyList<(string Label, string Value, int Color)> system, BarStyleSpec style)
@@ -790,9 +789,8 @@ public static partial class TaskbarBarWindow
             int clientH = Math.Max(1, taskbarClient.Bottom - taskbarClient.Top);
 
             var settings = UiSettings.Current;
-            int maxW = Math.Max(160, Math.Min(
-                Math.Max(1, clientW - 20),
-                (int)Math.Round(clientW * TileMaxWidthRatio)));
+            // 不设固定比例上限：只给任务栏两侧留 20px 边距，条目按自然尺寸排布。
+            int maxW = Math.Max(160, clientW - 20);
             int edge = Math.Clamp((int)Math.Round(clientH * 0.035), 2, 6);
             var metrics = TileMetrics.For(style, count, clientH - edge * 2, maxW, settings.BarShowIp);
             int width = metrics.Width, barH = metrics.Height;
@@ -851,9 +849,12 @@ public static partial class TaskbarBarWindow
 
         // RefreshAll 已经算过一次 SegmentRuns；这里复用，避免 #30 点阵卡片
         // 再触发一次 core/HostProvider 查询（双查询会让任务栏线程周期性卡顿）。
+        // 上限跟随 core 的容量（CCM_PROVIDER_MAX=16）+ 系统指标，旧代码写死
+        // 8/12 会把后来添加的供应商直接丢掉。
+        const int MaxTiles = 20;
         foreach (var segment in preview ?? (_lastPreview.Count > 0 ? _lastPreview : PreviewSegments()))
         {
-            if (tiles.Count >= 8) break;
+            if (tiles.Count >= MaxTiles) break;
             // Name is a display label, not an account id. Never revive another
             // account's cached number when two accounts share a short label.
             var value = segment.Values.LastOrDefault(v =>
@@ -871,7 +872,7 @@ public static partial class TaskbarBarWindow
 
         if (tiles.Count == 0)
             tiles.Add(new TileData("WAIT", "—", 0, unchecked((int)0xFF9A9AA4)));
-        return tiles.Take(8).ToList();
+        return tiles.Take(MaxTiles).ToList();
     }
 
     private static string TileLabel(string text)
@@ -1353,8 +1354,43 @@ public static partial class TaskbarBarWindow
             }
         }
 
+        // ---- 2. 连通性测试延迟（设置页添加的目标，勾选后显示）----
+        // 只读内存里的最近结果，绝不在绘制线程发请求。
+        if (App.UiSmokeProfile is null)
+        {
+            foreach (var target in ConnectivityService.TargetsSnapshot())
+            {
+                if (!target.ShowInBar || !ConnectivityService.TryGetResult(target.Id, out var result)) continue;
+                var name = _style.FormatName(target.Name);
+                runs.Add(new Run
+                {
+                    Text = name,
+                    IsName = true,
+                    Color = _style.NativeDots ? MutedColor : NameColor,
+                    Width = Measure(name, fontPx),
+                });
+                var text = result.Ok ? $"{result.LatencyMs:0}ms" : "超时";
+                runs.Add(new Run
+                {
+                    Text = text,
+                    Color = LatencyColor(result),
+                    Width = Measure(text, fontPx),
+                });
+            }
+        }
+
         return runs;
     }
+
+    /// <summary>延迟着色：&lt;120 ms 绿、&lt;400 ms 琥珀、其余红；不通直接红。</summary>
+    private static int LatencyColor(ConnectivityResult result) => !result.Ok
+        ? unchecked((int)0xFFFF746E)
+        : result.LatencyMs switch
+        {
+            < 120 => unchecked((int)0xFF5EEA76),
+            < 400 => unchecked((int)0xFFFFC65C),
+            _ => unchecked((int)0xFFFF746E),
+        };
 
     /// <summary>用量分档着色，与屏保图例一致：&lt;70 绿 / 70-89 琥珀 / ≥90 红。</summary>
     private static int UsageColor(double used) => used switch

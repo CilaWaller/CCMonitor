@@ -1,4 +1,4 @@
-# build-themes.ps1 — 把八套内置主题编进同一个 CCMonitor.scr（4.4.0 起）
+﻿# build-themes.ps1 — 把八套内置主题编进同一个 CCMonitor.scr（4.4.0 起）
 #
 #   .\build-themes.ps1                       # 全八主题 -> ..\out\CCMonitor.scr
 #   .\build-themes.ps1 -Themes editorial     # 只链 editorial（作者独立验证用）

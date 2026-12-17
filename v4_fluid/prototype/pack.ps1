@@ -1,4 +1,4 @@
-# CCMonitor v4 视觉原型 —— 自包含打包脚本
+﻿# CCMonitor v4 视觉原型 —— 自包含打包脚本
 # 产物：dist\CCMonitor.V4\（可直接双击运行，不依赖本机 .NET / WindowsAppSDK 运行时）
 #       dist\CCMonitor.V4-win-x64.zip（分发用压缩包）
 param(
@@ -132,24 +132,29 @@ Get-ChildItem $out -File | Where-Object {
 Get-ChildItem $out -File -Filter *.winmd | Remove-Item -Force
 Get-ChildItem $out -File -Filter *.pdb | Remove-Item -Force
 Get-ChildItem $out -File -Filter *.log | Remove-Item -Force
-# 语言目录：应用只有 zh-CN / en-US 两套文案，WinUI 自身资源留中英 + 繁体即可
-Get-ChildItem $out -Directory | Where-Object {
-    $_.Name -match '^[a-z]{2,3}(-[A-Za-z]+)?$' -and $_.Name -notin @('zh-CN', 'zh-TW', 'en-us')
-} | Remove-Item -Recurse -Force
+# 语言目录：应用只有 zh-CN / en-US 两套文案，WinUI 自身资源留中英 + 繁体即可。
+# 语言标签可包含任意多个子标签（如 sr-Cyrl-RS、ca-Es-VALENCIA）。
+# 明确保留包内内容目录，并打印候选项，避免误删 Assets/docs/Plugins 等非语言目录。
+$keepDirectories = @('zh-CN', 'zh-TW', 'en-us', 'Assets', 'docs', 'Plugins', 'Microsoft.UI.Xaml')
+$languageDirectories = @(Get-ChildItem $out -Directory | Where-Object {
+    $_.Name -match '^[a-z]{2,3}(-[A-Za-z0-9]+)*$' -and $_.Name -notin $keepDirectories
+})
+if ($languageDirectories.Count -gt 0) {
+    Write-Host ("删除多余语言目录: " + (($languageDirectories | ForEach-Object { $_.Name }) -join ', '))
+    $languageDirectories | Remove-Item -Recurse -Force
+}
+# Microsoft.UI.Xaml.Phone.dll 已删，保留下来的语言目录里它的 .mui 资源也一并删掉。
+Get-ChildItem $out -Recurse -File -Filter 'Microsoft.UI.Xaml.Phone.dll.mui' | Remove-Item -Force
 
 # OUI 前缀表（1.2 MB 文本）压缩成 Brotli 再随包分发，运行时按需解压到内存；
 # 文本 1.22 MB → 约 0.35 MB。
 $ouiCsv = Join-Path $out "Assets\oui.csv"
 if (Test-Path -LiteralPath $ouiCsv) {
     $ouiBr = Join-Path $out "Assets\oui.csv.br"
-    $in = [System.IO.File]::OpenRead($ouiCsv)
-    try {
-        $outStream = [System.IO.File]::Create($ouiBr)
-        try {
-            $brotli = New-Object System.IO.Compression.BrotliStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
-            try { $in.CopyTo($brotli) } finally { $brotli.Dispose() }
-        } finally { $outStream.Dispose() }
-    } finally { $in.Dispose() }
+    # PowerShell 5.1（.NET Framework）没有 BrotliStream，改用 common 下的 ouipack。
+    $ouipack = 'E:\test\common\ouipack\bin\Release\net8.0\ouipack.exe'
+    & $ouipack $ouiCsv $ouiBr
+    if ($LASTEXITCODE) { throw "oui brotli failed: $LASTEXITCODE" }
     Remove-Item -LiteralPath $ouiCsv -Force
     Write-Host "oui: $([math]::Round((Get-Item $ouiBr).Length / 1KB, 0)) KB (brotli)"
 }

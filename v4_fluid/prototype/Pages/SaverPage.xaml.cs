@@ -185,7 +185,7 @@ public sealed partial class SaverPage : Page
     private void SetStatus(string message)
     {
         SaverHeading.Orientation = Orientation.Vertical;
-        SaverHeading.Spacing = 3;
+        SaverHeading.Spacing = 4;
         SubtitleText.Text = message;
     }
 
@@ -647,7 +647,7 @@ public sealed partial class SaverPage : Page
                 Style = TryStyle("Tiny"),
             };
 
-            var info = new StackPanel { Spacing = 2, Margin = new Thickness(10, 0, 0, 0) };
+            var info = new StackPanel { Spacing = 2, Margin = new Thickness(8, 0, 0, 0) };
             info.Children.Add(name);
             info.Children.Add(size);
 
@@ -674,7 +674,7 @@ public sealed partial class SaverPage : Page
             var row = new Controls.GlassCard
             {
                 Style = TryStyle("GlassCard"),
-                Padding = new Thickness(12, 10, 12, 10),
+                Padding = new Thickness(12, 8, 12, 8),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 Content = grid,
             };

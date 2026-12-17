@@ -21,16 +21,18 @@ namespace CCMonitor.V4.Prototype.Pages;
 /// </summary>
 public sealed partial class RouterPage : Page
 {
-    private static readonly Color Success = Color.FromArgb(255, 8, 135, 104);
-    private static readonly Color Warning = Color.FromArgb(255, 178, 106, 0);
-    private static readonly Color Danger = Color.FromArgb(255, 196, 43, 28);
-    private static readonly Color Muted = Color.FromArgb(255, 107, 122, 146);
-    private static readonly Color Accent = Color.FromArgb(255, 49, 95, 234);
+    private static readonly Color Success = UiPalette.Success;
+    private static readonly Color Warning = UiPalette.Warning;
+    private static readonly Color Danger = UiPalette.Danger;
+    private static readonly Color Muted = UiPalette.TextSecondary;
+    private static readonly Color Accent = UiPalette.Accent;
 
     private readonly List<RouterLatencyTarget> _latencyTargets = RouterLatencyTargetStore.Load();
     private readonly Dictionary<string, RouterLatencyResult> _latencyResults = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>最近一次采集的射频列表：设备卡片靠它把 iface 映射到 SSID / 频段。</summary>
     private IReadOnlyList<RouterWifiRadio>? _radios;
+    /// <summary>已连接设备卡当前列数（0 = 尚未测量宽度）。</summary>
+    private int _deviceColumns;
     private bool _loaded;
     private bool _suppressCombo;
     private readonly HashSet<string> _pendingLatency = new(StringComparer.OrdinalIgnoreCase);
@@ -46,9 +48,9 @@ public sealed partial class RouterPage : Page
         MemCardHost.SizeChanged += (_, _) => SetMemFill(_drawnMetrics?.MemUsedPercent ?? double.NaN);
         CpuTrack.SizeChanged += (_, _) => SetCpuFill(_drawnMetrics?.CpuPercent ?? double.NaN);
         WanPlot.SizeChanged += (_, _) => RenderTraffic();
-        TempSpark.Configure(new SolidColorBrush(Color.FromArgb(255, 0x91, 0x76, 0xDC)), 60, 110);
+        TempSpark.Configure(new SolidColorBrush(UiPalette.ChartPurple), 60, 110);
 
-        NatSpark.Configure(new SolidColorBrush(Color.FromArgb(255, 0x65, 0x98, 0xC9)), 60, _natScale);
+        NatSpark.Configure(new SolidColorBrush(UiPalette.ChartSlate), 60, _natScale);
         RouterHeader.SizeChanged += (_, e) =>
         {
             bool stacked = e.NewSize.Width < 580;
@@ -184,20 +186,20 @@ public sealed partial class RouterPage : Page
         {
             Header = "地址",
             PlaceholderText = "192.0.2.1",
-            FontSize = 13,
+            FontSize = 12,
             Text = profile?.Host ?? string.Empty,
         };
         var portBox = new TextBox
         {
             Header = "端口",
             Text = (profile?.Port ?? 22).ToString(),
-            FontSize = 13,
+            FontSize = 12,
         };
         var userBox = new TextBox
         {
             Header = "用户",
             Text = string.IsNullOrWhiteSpace(profile?.User) ? "root" : profile!.User,
-            FontSize = 13,
+            FontSize = 12,
         };
         var passwordBox = new PasswordBox
         {
@@ -205,11 +207,11 @@ public sealed partial class RouterPage : Page
             PlaceholderText = profile is null
                 ? "首次连接必须填写"
                 : "留空则沿用已保存的密码",
-            FontSize = 13,
+            FontSize = 12,
         };
         var status = new TextBlock
         {
-            FontSize = 11.5,
+            FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
             Foreground = new SolidColorBrush(Muted),
             Text = profile is null
@@ -217,7 +219,7 @@ public sealed partial class RouterPage : Page
                 : "留空密码将沿用本机已保存的凭据；修改地址后会新建/更新档案。",
         };
 
-        var fields = new Grid { ColumnSpacing = 10, RowSpacing = 8 };
+        var fields = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
         fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         fields.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
         fields.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -368,7 +370,7 @@ public sealed partial class RouterPage : Page
         TempSpark.Clear();
         NatSpark.Clear();
         _natScale = 1024;
-        NatSpark.Configure(new SolidColorBrush(Color.FromArgb(255, 0x65, 0x98, 0xC9)), 60, _natScale);
+        NatSpark.Configure(new SolidColorBrush(UiPalette.ChartSlate), 60, _natScale);
         _wanHistory.Clear();
         RenderTraffic();
         SetMemFill(double.NaN);
@@ -491,7 +493,7 @@ public sealed partial class RouterPage : Page
             if (metrics.ConntrackCount > _natScale)
             {
                 _natScale = metrics.ConntrackCount * 1.25;
-                NatSpark.Configure(new SolidColorBrush(Color.FromArgb(255, 0x65, 0x98, 0xC9)), 60, _natScale);
+                NatSpark.Configure(new SolidColorBrush(UiPalette.ChartSlate), 60, _natScale);
             }
             NatSpark.Push(metrics.ConntrackCount);
         }
@@ -557,24 +559,47 @@ public sealed partial class RouterPage : Page
 
         if (connected.Count == 0)
         {
+            DeviceCardsHost.RowDefinitions.Clear();
+            DeviceCardsHost.ColumnDefinitions.Clear();
             DeviceCardsHost.Children.Add(new TextBlock
             {
                 Text = "当前没有在线设备",
-                FontSize = 11.5,
+                FontSize = 12,
                 Foreground = new SolidColorBrush(Muted),
             });
             return;
         }
 
-        foreach (var client in connected)
+        // 左右两张卡片：宽时两列，窄时单列。每次重排都重建行列定义。
+        int columns = _deviceColumns > 0 ? _deviceColumns : 1;
+        DeviceCardsHost.Children.Clear();
+        DeviceCardsHost.ColumnDefinitions.Clear();
+        DeviceCardsHost.RowDefinitions.Clear();
+        for (var i = 0; i < columns; i++)
+            DeviceCardsHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var row = 0; row < (connected.Count + columns - 1) / columns; row++)
+            DeviceCardsHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < connected.Count; i++)
         {
-            DeviceCardsHost.Children.Add(BuildDeviceCard(client));
+            var card = BuildDeviceCard(connected[i]);
+            Grid.SetRow(card, i / columns);
+            Grid.SetColumn(card, i % columns);
+            DeviceCardsHost.Children.Add(card);
         }
     }
 
-    private UIElement BuildDeviceCard(RouterClientEntry client)
+    /// <summary>设备卡在 560 DIP 以上排两列（左右卡片），以下单列。</summary>
+    private void OnDeviceCardsHostSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var card = new Grid { ColumnSpacing = 10, Padding = new Thickness(10, 8, 10, 8) };
+        int columns = e.NewSize.Width >= 560 ? 2 : 1;
+        if (columns == _deviceColumns) return;
+        _deviceColumns = columns;
+        RenderInventory();
+    }
+
+    private FrameworkElement BuildDeviceCard(RouterClientEntry client)
+    {
+        var card = new Grid { ColumnSpacing = 8, Padding = new Thickness(8, 8, 8, 8) };
 
         // 列：图标 | 主体 | 信号/速率
         card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -587,7 +612,7 @@ public sealed partial class RouterPage : Page
             Width = 34,
             Height = 34,
             CornerRadius = new CornerRadius(8),
-            Background = new SolidColorBrush(Color.FromArgb(20, 49, 95, 234)),
+            Background = new SolidColorBrush(UiPalette.WithAlpha(Accent, 20)),
             VerticalAlignment = VerticalAlignment.Top,
             Child = new FontIcon
             {
@@ -606,26 +631,26 @@ public sealed partial class RouterPage : Page
         body.Children.Add(new TextBlock
         {
             Text = client.NameText,
-            FontSize = 13,
+            FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
 
         // 徽标行：接入方式 + 地址（+ 有线的 DNS 提示）
-        var badges = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        badges.Children.Add(BuildChip(client.AccessText, Color.FromArgb(255, 49, 95, 234)));
+        var badges = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        badges.Children.Add(BuildChip(client.AccessText, Accent));
         if (!string.IsNullOrEmpty(client.Ip))
         {
-            badges.Children.Add(BuildChip(client.Ip, Color.FromArgb(255, 96, 96, 96)));
+            badges.Children.Add(BuildChip(client.Ip, Muted));
         }
         if (client.Wireless)
         {
             var band = RadioBandOf(client.WirelessIface);
-            if (band.Length > 0) badges.Children.Add(BuildChip(band, Color.FromArgb(255, 8, 135, 104)));
+            if (band.Length > 0) badges.Children.Add(BuildChip(band, UiPalette.Success));
         }
         else
         {
-            badges.Children.Add(BuildChip("有线", Color.FromArgb(255, 120, 90, 30)));
+            badges.Children.Add(BuildChip("有线", Warning));
         }
         body.Children.Add(badges);
 
@@ -641,7 +666,7 @@ public sealed partial class RouterPage : Page
                 body.Children.Add(new TextBlock
                 {
                     Text = string.Join(" · ", parts),
-                    FontSize = 10.5,
+                    FontSize = 12,
                     Foreground = new SolidColorBrush(Muted),
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 });
@@ -652,13 +677,13 @@ public sealed partial class RouterPage : Page
         card.Children.Add(body);
 
         // 3) 右侧：信号条 + dBm；下行速率
-        var right = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right };
-        var sigRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Right };
+        var right = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
+        var sigRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
         sigRow.Children.Add(BuildSignalBars(client.SignalBars));
         sigRow.Children.Add(new TextBlock
         {
             Text = client.SignalText,
-            FontSize = 11,
+            FontSize = 12,
             Foreground = new SolidColorBrush(client.Wireless && client.SignalDbm != 0
                 ? (client.SignalDbm >= -60 ? Success : client.SignalDbm >= -70 ? Warning : Danger)
                 : Muted),
@@ -669,7 +694,7 @@ public sealed partial class RouterPage : Page
         right.Children.Add(new TextBlock
         {
             Text = rate,
-            FontSize = 10.5,
+            FontSize = 12,
             Foreground = new SolidColorBrush(client.Wireless
                 ? Muted
                 : (client.IsFastLink ? Success : Warning)),
@@ -678,29 +703,36 @@ public sealed partial class RouterPage : Page
         Grid.SetColumn(right, 2);
         card.Children.Add(right);
 
-        var shell = new Grid();
-        shell.Children.Add(card);
-        var rim = new Grid { Opacity = .66 };
-        GlassRim.Populate(rim);
-        shell.Children.Add(rim);
+        // WinUI 3 简约条目框：细描边 + 圆角浅底，不再叠加玻璃外沿与浮层阴影。
         var surface = new Border
         {
-            Style = Resources["ClientSurface"] as Style,
-            Child = shell,
+            CornerRadius = new CornerRadius(8),
+            Background = ThemeBrush("CardBackgroundBrush"),
+            BorderBrush = ThemeBrush("DividerBrush"),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(2),
+            Child = card,
         };
-        FloatingSurface.Attach(surface);
+        surface.PointerEntered += (_, _) => surface.Background = ThemeBrush("NavHoverBrush");
+        surface.PointerExited += (_, _) => surface.Background = ThemeBrush("CardBackgroundBrush");
         return surface;
     }
 
+    /// <summary>按主题字典取画笔；缺省时退回透明，避免建卡时抛异常。</summary>
+    private static Brush ThemeBrush(string key)
+        => Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush
+            ? brush
+            : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
     private static Border BuildChip(string text, Color color) => new()
     {
-        CornerRadius = new CornerRadius(5),
-        Padding = new Thickness(6, 1, 6, 1),
+        CornerRadius = new CornerRadius(4),
+        Padding = new Thickness(8, 1, 8, 1),
         Background = new SolidColorBrush(Color.FromArgb(24, color.R, color.G, color.B)),
         Child = new TextBlock
         {
             Text = text,
-            FontSize = 10,
+            FontSize = 12,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(color),
         },
@@ -712,7 +744,7 @@ public sealed partial class RouterPage : Page
         var host = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 1.5,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
         };
         for (var i = 0; i < 4; i++)
@@ -722,11 +754,11 @@ public sealed partial class RouterPage : Page
             {
                 Width = 3,
                 Height = 4 + i * 3,
-                CornerRadius = new CornerRadius(1),
+                CornerRadius = new CornerRadius(4),
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Background = new SolidColorBrush(lit
                     ? (bars >= 3 ? Success : bars == 2 ? Warning : Danger)
-                    : Color.FromArgb(48, 120, 120, 120)),
+                    : UiPalette.NeutralOverlay),
             });
         }
         return host;
@@ -768,15 +800,15 @@ public sealed partial class RouterPage : Page
     {
         if (LatencyBusy) return;
         int version = _viewVersion;
-        var nameBox = new TextBox { PlaceholderText = "例如 Netflix", Header = "名称", FontSize = 12.5 };
-        var hostBox = new TextBox { PlaceholderText = "域名或 IP，例如 netflix.com", Header = "目标", FontSize = 12.5 };
-        var panel = new StackPanel { Spacing = 10, Width = 320 };
+        var nameBox = new TextBox { PlaceholderText = "例如 Netflix", Header = "名称", FontSize = 12 };
+        var hostBox = new TextBox { PlaceholderText = "域名或 IP，例如 netflix.com", Header = "目标", FontSize = 12 };
+        var panel = new StackPanel { Spacing = 8, Width = 320 };
         panel.Children.Add(nameBox);
         panel.Children.Add(hostBox);
         panel.Children.Add(new TextBlock
         {
             Text = "从路由器出口测 HTTPS 延迟；若固件没有 curl，则测 ICMP 往返时延。",
-            FontSize = 11,
+            FontSize = 12,
             Foreground = new SolidColorBrush(Muted),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -904,9 +936,9 @@ public sealed partial class RouterPage : Page
         };
         var row = new Grid
         {
-            ColumnSpacing = 9,
+            ColumnSpacing = 8,
             MinHeight = 64,
-            BorderBrush = new SolidColorBrush(Color.FromArgb(24, 52, 83, 120)),
+            BorderBrush = new SolidColorBrush(UiPalette.HairlineStroke),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -926,7 +958,7 @@ public sealed partial class RouterPage : Page
         identity.Children.Add(new TextBlock
         {
             Text = target.Host,
-            FontSize = 11.5,
+            FontSize = 12,
             Foreground = new SolidColorBrush(Muted),
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
@@ -960,9 +992,9 @@ public sealed partial class RouterPage : Page
             var button = new Button
             {
                 Width = 30, Height = 30, MinWidth = 0, MinHeight = 0, Padding = new Thickness(0),
-                Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0), IsEnabled = !LatencyBusy,
-                Content = new FontIcon { Glyph = glyph, FontSize = 13, Foreground = new SolidColorBrush(Muted) },
+                Content = new FontIcon { Glyph = glyph, FontSize = 12, Foreground = new SolidColorBrush(Muted) },
             };
             ToolTipService.SetToolTip(button, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
@@ -992,14 +1024,14 @@ public sealed partial class RouterPage : Page
         return new Border
         {
             Background = new SolidColorBrush(background),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(9, 2, 9, 2),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8, 2, 8, 2),
             BorderThickness = outlined ? new Thickness(1) : new Thickness(0),
-            BorderBrush = outlined ? new SolidColorBrush(Color.FromArgb(60, 49, 95, 234)) : null,
+            BorderBrush = outlined ? new SolidColorBrush(UiPalette.WithAlpha(Accent, 60)) : null,
             Child = new TextBlock
             {
                 Text = text,
-                FontSize = 11,
+                FontSize = 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(foreground),
             },

@@ -16,10 +16,10 @@ namespace CCMonitor.V4.Prototype.Controls;
 // Additional plugin windows stay readable even when all three rings are occupied.
 internal static class QuotaDial
 {
-    private static readonly Color Ink = Color.FromArgb(255,23,40,63);
-    private static readonly Color Muted = Color.FromArgb(255,96,112,133);
+    private static readonly Color Ink = UiPalette.TextPrimary;
+    private static readonly Color Muted = UiPalette.TextSecondary;
     private static readonly Color[] Tones = {
-        Color.FromArgb(255,54,119,232), Color.FromArgb(255,19,174,160), Color.FromArgb(255,145,118,220)
+        UiPalette.ChartBlue, UiPalette.ChartTeal, UiPalette.ChartPurple
     };
 
     private static TextBlock Label(string text, double size, Color color, bool strong = false)
@@ -65,7 +65,7 @@ internal static class QuotaDial
 
     public static FrameworkElement Create(ProviderCardSnapshot provider)
     {
-        var host = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 18 };
+        var host = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 16 };
         var leading = new ColumnDefinition { Width = new GridLength(142) };
         host.ColumnDefinitions.Add(leading);
         host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -74,7 +74,7 @@ internal static class QuotaDial
         bool cash = windows.Length == 0 && balances.Length != 0;
         var visual = new Grid { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         host.Children.Add(visual);
-        var legend = new StackPanel { Spacing = 7, VerticalAlignment = VerticalAlignment.Center };
+        var legend = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(legend, 1);
         host.Children.Add(legend);
         var gauges = new List<MistGauge>();
@@ -90,9 +90,9 @@ internal static class QuotaDial
             gauges.Add(gauge);
             visual.Children.Add(gauge);
         }
-        if (cash) visual.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromArgb(255,240,245,255)) });
+        if (cash) visual.Children.Add(new Ellipse { Fill = new SolidColorBrush(UiPalette.NavHover) });
         var mark = ProviderIcon.Create(provider.Kind, provider.IsHostProvider && !string.IsNullOrWhiteSpace(provider.KindName)
-            ? provider.KindName : provider.Name, cash ? 78 : 35);
+            ? provider.KindName : provider.Name, cash ? 78 : 35, provider.KindSlug);
         if (mark is Border tile)
         {
             tile.BorderThickness = new Thickness(0);
@@ -112,12 +112,12 @@ internal static class QuotaDial
         {
             for (int j=0;j<count;j++) gauges[j].Opacity = index < 0 || j == index ? 1 : .24;
             for (int j=0;j<labels.Count;j++) labels[j].Background = index == j
-                ? new SolidColorBrush(Color.FromArgb(255,235,243,255)) : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                ? new SolidColorBrush(UiPalette.AccentSoft) : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         }
         void AddLine(int index, WindowSnapshot? item)
         {
             bool heading = item is null;
-            var row = new Grid { ColumnSpacing = 6, Padding = new Thickness(4,1,4,1), CornerRadius = new CornerRadius(6) };
+            var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(4,1,4,1), CornerRadius = new CornerRadius(4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1,GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
@@ -130,11 +130,11 @@ internal static class QuotaDial
             {
                 row.Children.Add(new Ellipse { Width=9, Height=9, Fill=new SolidColorBrush(tones[index]),
                     HorizontalAlignment=HorizontalAlignment.Left, VerticalAlignment=VerticalAlignment.Center });
-                period.Margin = new Thickness(17,0,0,0);
+                period.Margin = new Thickness(16,0,0,0);
             }
             row.Children.Add(period);
-            var valueColor = item == null ? Muted : item.UsedPercent >= 90 ? Color.FromArgb(255,205,53,77)
-                : item.UsedPercent >= 70 ? Color.FromArgb(255,169,96,11) : Ink;
+            var valueColor = item == null ? Muted : item.UsedPercent >= 90 ? UiPalette.Danger
+                : item.UsedPercent >= 70 ? UiPalette.Warning : Ink;
             var amount = Label(item == null ? basis : (mixed ? (item.ShowUsed ? "已用 " : "剩余 ") : "") + item.PercentText,
                 heading ? 13 : 20, valueColor, !heading);
             amount.HorizontalAlignment = HorizontalAlignment.Right;
@@ -170,7 +170,7 @@ internal static class QuotaDial
         {
             string text = Balance(item);
             legend.Children.Add(Label("可用余额",15,Muted));
-            balance = Label(text,cash?38:20,text.StartsWith("-") ? Color.FromArgb(255,205,53,77) : Ink,true);
+            balance = Label(text,cash?38:20,text.StartsWith("-") ? UiPalette.Danger : Ink,true);
             ToolTipService.SetToolTip(balance, item.Extra);
             legend.Children.Add(balance);
             if (item.ResetMs > 0)

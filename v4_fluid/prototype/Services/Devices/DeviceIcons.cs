@@ -123,8 +123,8 @@ public static class DeviceIcons
                 {
                     Width = 18,
                     Height = 15,
-                    RadiusX = 3,
-                    RadiusY = 3,
+                    RadiusX = 4,
+                    RadiusY = 4,
                     Stroke = white,
                     StrokeThickness = 1.8,
                     Fill = new SolidColorBrush(Colors.Transparent),

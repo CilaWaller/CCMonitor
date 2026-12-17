@@ -27,7 +27,7 @@ public sealed class MetricTrend : Grid
         {
             var guide = new Border
             {
-                Height = 1, Background = new SolidColorBrush(Color.FromArgb(255, 232, 238, 247)),
+                Height = 1, Background = new SolidColorBrush(UiPalette.ChartTrack),
                 VerticalAlignment = i == 3 ? VerticalAlignment.Bottom : VerticalAlignment.Top
             };
             SetRow(guide, Math.Min(i, 2));
@@ -154,8 +154,8 @@ internal static class MetricPageLayout
                 host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var cell = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(255, 234, 240, 248)), CornerRadius = new CornerRadius(4),
-                    Child = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 54, 119, 232)), CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Bottom }
+                    Background = new SolidColorBrush(UiPalette.ChartTrack), CornerRadius = new CornerRadius(4),
+                    Child = new Border { Background = new SolidColorBrush(UiPalette.ChartBlue), CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Bottom }
                 };
                 Grid.SetColumn(cell, i);
                 host.Children.Add(cell);

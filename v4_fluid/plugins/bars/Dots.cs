@@ -30,10 +30,18 @@ public sealed class BarPlugin : IBarPlugin
         int cardFillAlpha = (light ? 235 : 215) * opacity / 100;
         int filledDotAlpha = 220 * opacity / 100;
         int emptyDotAlpha = 90 * opacity / 100;
+        // 垂直预算：卡片内高固定，标签 / 数值 / 点阵必须都放得下。
+        // 放不下时先减点阵行数、再减数值字号，避免文字压到点阵上。
+        int cardH = Math.Max(10, height - outer * 2 - 2);
         int dotRows = scale >= 0.88 ? 3 : 2;
         int dotSize = Math.Max(2, (int)Math.Round(4 * scale));
         int dotGap = Math.Max(1, (int)Math.Round(2 * scale));
         int dotRowGap = Math.Max(1, (int)Math.Round(2 * scale));
+        int DotBlockH() => dotRows * dotSize + (dotRows - 1) * dotRowGap;
+        // 标签和数值是同一行的左右布局，只取较高者，不能相加。
+        int NeedH() => cardPad + Math.Max(labelPx, valuePx) + DotBlockH() + bottomPad + 2;
+        while (dotRows > 1 && NeedH() > cardH) dotRows--;
+        while (valuePx > 10 && NeedH() > cardH) valuePx--;
 
         // 网络国旗格：和指标卡同一套描边/底色/缩放，只是更窄；旗面居中，
         // 上下留白随 scale 变化，换任务栏高度不会把旗压扁。
@@ -77,9 +85,15 @@ public sealed class BarPlugin : IBarPlugin
                 Math.Max(1, tileW - 2), Math.Max(1, th - 2),
                 innerRadius, cardFill, cardFillAlpha);
             TileData tile = tiles[i];
+            bool latency = IsLatencyTile(tile);
 
+            int dotBlockH = DotBlockH();
+            int dotY = ty + th - 1 - bottomPad - dotBlockH;
             int labelY = ty + cardPad;
-            int valueY = Math.Max(ty + 2, labelY - Math.Max(0, (valuePx - labelPx) / 2));
+            // 数值保持原来的“与标签同行、避让右侧”布局，只保证不压到点阵。
+            int valueY = Math.Min(
+                Math.Max(ty + 2, labelY - Math.Max(0, (valuePx - labelPx) / 2)),
+                Math.Max(ty + 2, dotY - valuePx - 1));
             int labelW = Measure(tile.Label, labelPx, style.FontFace);
             int valueW = Measure(tile.Value, valuePx, style.FontFace);
             int labelX = tx + cardPad;
@@ -92,17 +106,31 @@ public sealed class BarPlugin : IBarPlugin
 
             DrawText(buffer, width, height, memDc, tile.Label,
                 labelPx, labelX, labelY, labelColor, 255, style.FontFace);
-            DrawText(buffer, width, height, memDc, tile.Value,
-                valuePx, valueX, valueY, valueColor, 255, style.FontFace);
+            if (latency)
+            {
+                // 延迟卡换行：名称一行，延迟数字另起一行，并用档位颜色（绿/琥珀/红）。
+                int msPx = Math.Max(9, (int)Math.Round(13 * scale));
+                int msMaxH = Math.Max(9, dotY - (labelY + labelPx) - 2);
+                while (msPx > 9 && msPx > msMaxH) msPx--;
+                int msW = Measure(tile.Value, msPx, style.FontFace);
+                int msX = tx + Math.Max(cardPad, (tileW - msW) / 2);
+                int msY = Math.Min(labelY + labelPx + Math.Max(1, (int)Math.Round(3 * scale)),
+                    dotY - msPx - 1);
+                DrawText(buffer, width, height, memDc, tile.Value,
+                    msPx, msX, msY, tile.Color, 255, style.FontFace);
+            }
+            else
+            {
+                DrawText(buffer, width, height, memDc, tile.Value,
+                    valuePx, valueX, valueY, valueColor, 255, style.FontFace);
+            }
 
-            int dotBlockH = dotRows * dotSize + (dotRows - 1) * dotRowGap;
-            int dotBottom = ty + th - bottomPad;
-            int dotY = dotBottom - dotBlockH;
             int dotCount = Math.Clamp(
-                (tileW - cardPad * 2 + dotGap) / (dotSize + dotGap), 8, 18);
+                (tileW - cardPad * 2 + dotGap) / (dotSize + dotGap), 8, 32);
             int dotW = dotCount * (dotSize + dotGap) - dotGap;
             int dotX = tx + (tileW - dotW) / 2;
-            int filled = (int)Math.Round(tile.Percent / 100.0 * dotCount * dotRows);
+            double dotPercent = latency ? LatencyQuality(tile.Value) : tile.Percent;
+            int filled = (int)Math.Round(dotPercent / 100.0 * dotCount * dotRows);
             for (int d = 0; d < dotCount * dotRows; d++)
             {
                 int col = d % dotCount;
@@ -115,6 +143,17 @@ public sealed class BarPlugin : IBarPlugin
             }
         }
         return buffer;
+    }
+
+    /// <summary>延迟卡：值是毫秒数或「超时」，没有百分比。</summary>
+    private static bool IsLatencyTile(TileData tile) =>
+        tile.Value.EndsWith("ms", StringComparison.Ordinal) || tile.Value == "超时";
+
+    /// <summary>把延迟映射成点阵填充比例：0 ms 满格，2 s 以上为空。</summary>
+    private static double LatencyQuality(string text)
+    {
+        if (!text.EndsWith("ms", StringComparison.Ordinal)) return 0;
+        return double.TryParse(text[..^2], out var ms) ? Math.Clamp(100 - ms / 20, 0, 100) : 0;
     }
 
 }

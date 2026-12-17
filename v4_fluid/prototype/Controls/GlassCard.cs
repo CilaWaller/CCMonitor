@@ -80,7 +80,7 @@ public sealed class GlassCard : ContentControl
         {
             TintColor = Microsoft.UI.Colors.White,
             TintOpacity = level switch { GlassEffectLevel.Low => .38, GlassEffectLevel.Medium => .58, _ => .76 },
-            FallbackColor = Windows.UI.Color.FromArgb(250, 249, 251, 254)
+            FallbackColor = UiPalette.GlassFallback
         };
         _sheenStrength = .48;
         if (_lens is not null) _lens.Opacity = level switch

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Destination)
+﻿param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference='Stop'
 $dest=Join-Path $Destination 'Plugins'
 $native=(Resolve-Path "$PSScriptRoot\..\prototype\build\native413").Path
@@ -17,11 +17,8 @@ foreach($id in 'volcengine','opencode','codex','deepseek'){
 }
 $cc=New-Item -ItemType Directory -Force "$dest\providers\commandcode"
 Copy-Item "$PSScriptRoot\providers\commandcode\provider.json" $cc -Force
+Copy-Item "$PSScriptRoot\providers\commandcode\logo.png" $cc -Force
+$ag=New-Item -ItemType Directory -Force "$dest\providers\antigravity"
+Copy-Item "$PSScriptRoot\providers\antigravity\provider.json" $ag -Force
+Copy-Item "$PSScriptRoot\providers\antigravity\logo.png" $ag -Force
 & "$PSScriptRoot\build-adapters.ps1" -Destination "$dest\providers" -HostDll "$Destination\CCMonitor.V4.Prototype.dll"
-foreach($group in 'bars','savers','providers'){
-    Copy-Item "$PSScriptRoot\$group\VIBE-CODING.md" "$dest\$group" -Force
-    Copy-Item "$PSScriptRoot\$group\SDK" "$dest\$group" -Recurse -Force
-}
-foreach($file in 'canvas.c','style_api.h'){
-    Copy-Item "$PSScriptRoot\..\scr\styles\$file" "$dest\savers\SDK" -Force
-}

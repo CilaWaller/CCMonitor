@@ -45,7 +45,7 @@ internal static class MetricCardLayout
         Grid.SetRow(toolbar, compact ? 1 : 0);
         Grid.SetColumn(toolbar, compact ? 0 : 1);
         Grid.SetColumnSpan(toolbar, compact ? 2 : 1);
-        toolbar.Margin = compact ? new Thickness(0, 10, 0, 0) : new Thickness(0);
+        toolbar.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(0);
         grid.ColumnDefinitions[1].Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         grid.ColumnSpacing = compact ? 0 : 14;
         Grid.SetColumn(memory, 0);
@@ -76,10 +76,10 @@ internal static class MetricCardLayout
         fill.Tag = level;
         var color = level switch
         {
-            2 => Color.FromArgb(255, 0xEC, 0x55, 0x66),
-            1 => Color.FromArgb(255, 0xF0, 0xA2, 0x34),
-            _ when memory => Color.FromArgb(255, 0x0C, 0xB7, 0xA1),
-            _ => Color.FromArgb(255, 0x36, 0x77, 0xFF),
+            2 => UiPalette.ChartAlert,
+            1 => UiPalette.ChartWarn,
+            _ when memory => UiPalette.ChartTeal,
+            _ => UiPalette.ChartBlue,
         };
         Color Tint(byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
         // 柱顶会经过指标文字。用色阶界定高度，避免描边在数值中间形成横线。
@@ -106,7 +106,7 @@ internal static class MetricCardLayout
                 host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var bar = new Border
                 {
-                    CornerRadius = new CornerRadius(3, 3, 0, 0),
+                    CornerRadius = new CornerRadius(4, 4, 0, 0),
                     VerticalAlignment = VerticalAlignment.Bottom,
                     Height = 1,
                 };

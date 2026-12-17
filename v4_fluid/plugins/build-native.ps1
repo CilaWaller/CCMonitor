@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $tools=(Resolve-Path "$PSScriptRoot\..\..\v2_baseline\tools").Path
 $old=$env:Path
 try{

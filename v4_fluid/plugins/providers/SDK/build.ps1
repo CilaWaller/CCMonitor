@@ -1,4 +1,4 @@
-param([string]$Dotnet="dotnet.exe")
+﻿param([string]$Dotnet="dotnet.exe")
 $ErrorActionPreference="Stop"
 $root=(Resolve-Path "$PSScriptRoot\..\..\..").Path
 $base=Split-Path (Get-Command $Dotnet).Source

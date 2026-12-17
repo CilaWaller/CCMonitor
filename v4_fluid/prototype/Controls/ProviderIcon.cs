@@ -34,8 +34,9 @@ public static class ProviderIcon
     private const string OpenCodePath =
         "M22 24H2V0h20zM17 4.8H7v14.4h10z";
 
-    /// <summary>卡片头部徽标。size 为外框边长，内部图形按 0.66 收缩。</summary>
-    public static FrameworkElement Create(int kind, string name, double size = 34)
+    /// <summary>卡片头部徽标。size 为外框边长，内部图形按 0.66 收缩。
+    /// slug 为插件 id 时优先使用插件目录里的 logo.png（插件自定义 logo）。</summary>
+    public static FrameworkElement Create(int kind, string name, double size = 34, string? slug = null)
     {
         var tile = new Border
         {
@@ -44,6 +45,34 @@ public static class ProviderIcon
             CornerRadius = new CornerRadius(size * 0.26),
             BorderThickness = new Thickness(1),
         };
+
+        // 插件自带 logo：Plugins/providers/<id>/logo.png，缺省时回退到内置图标。
+        if (!string.IsNullOrWhiteSpace(slug))
+        {
+            try
+            {
+                string logo = IOPath.Combine(AppContext.BaseDirectory, "Plugins", "providers", slug!, "logo.png");
+                if (File.Exists(logo))
+                {
+                    tile.Background = Solid(0xF5, 0xF6, 0xFA);
+                    tile.BorderBrush = Solid(0xE3, 0xE6, 0xEE);
+                    tile.Child = new Image
+                    {
+                        Width = size * 0.78,
+                        Height = size * 0.78,
+                        Stretch = Stretch.Uniform,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Source = new BitmapImage(new Uri(logo)),
+                    };
+                    return tile;
+                }
+            }
+            catch (Exception ex)
+            {
+                Program.Log("ProviderIcon.PluginLogo", ex);
+            }
+        }
 
         // 插件与内置服务同名时，沿用已有图标。账号显示名不参与品牌匹配。
         if (kind == -2)
@@ -63,7 +92,7 @@ public static class ProviderIcon
             case Services.Core.NativeCore.CCM_PROVIDER_KIND_VOLCENGINE:
                 tile.Background = Solid(0xF0, 0xF6, 0xFF);
                 tile.BorderBrush = Solid(0xD6, 0xE6, 0xFF);
-                tile.Child = BuildOfficialImage(size);
+                tile.Child = BuildOfficialImage("volcengine.png", "火山方舟", size);
                 break;
 
             case Services.Core.NativeCore.CCM_PROVIDER_KIND_OPENCODE:
@@ -125,11 +154,11 @@ public static class ProviderIcon
         };
     }
 
-    private static FrameworkElement BuildOfficialImage(double size)
+    private static FrameworkElement BuildOfficialImage(string file, string fallbackName, double size)
     {
         try
         {
-            string path = IOPath.Combine(AppContext.BaseDirectory, "Assets", "providers", "volcengine.png");
+            string path = IOPath.Combine(AppContext.BaseDirectory, "Assets", "providers", file);
             if (File.Exists(path))
             {
                 return new Image
@@ -147,7 +176,7 @@ public static class ProviderIcon
         {
             Program.Log("ProviderIcon.BuildOfficialImage", ex);
         }
-        return BuildMonogram("火山方舟", size);
+        return BuildMonogram(fallbackName, size);
     }
 
     private static FrameworkElement BuildMonogram(string name, double size)

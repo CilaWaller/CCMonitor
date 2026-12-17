@@ -81,7 +81,7 @@ public sealed partial class OverviewPage : Page
         MetricGroups.RowSpacing = stackStatus ? 14 : 0;
         MetricGroups.ColumnSpacing = 0;
         MetricDivider.Visibility = stackStatus ? Visibility.Collapsed : Visibility.Visible;
-        MetricGroups.Margin = width >= 945 ? new Thickness(0, 38, 0, 27) : new Thickness(0, 17, 0, 15);
+        MetricGroups.Margin = width >= 945 ? new Thickness(0, 40, 0, 28) : new Thickness(0, 16, 0, 16);
         Grid.SetColumnSpan(StatusFirstGroup, stackStatus ? 2 : 1);
         Grid.SetRow(StatusSecondGroup, stackStatus ? 1 : 0);
         Grid.SetColumn(StatusSecondGroup, stackStatus ? 0 : 1);
@@ -125,7 +125,7 @@ public sealed partial class OverviewPage : Page
 
         foreach (var entry in shown)
         {
-            var row = new Grid { ColumnSpacing = 14, MinHeight = 33, Padding = new Thickness(0, 4, 0, 4) };
+            var row = new Grid { ColumnSpacing = 16, MinHeight = 33, Padding = new Thickness(0, 4, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -293,12 +293,12 @@ public sealed partial class OverviewPage : Page
             Content = "重新探测",
             Style = GetStyle("SecondaryButton"),
             MinHeight = 32,
-            FontSize = 12.5,
+            FontSize = 12,
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         recheckButton.Click += (_, _) => ApplyProbe();
 
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(recheckButton);
 
         fieldHost.Children.Add(head);
@@ -329,7 +329,7 @@ public sealed partial class OverviewPage : Page
         foreach (var spec in ProviderKindSpec.All)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            row.Children.Add(CCMonitor.V4.Prototype.Controls.ProviderIcon.Create(spec.Kind, spec.DefaultName, 22));
+            row.Children.Add(CCMonitor.V4.Prototype.Controls.ProviderIcon.Create(spec.Kind, spec.DefaultName, 22, spec.Slug));
             row.Children.Add(new TextBlock { Text = spec.DefaultName, VerticalAlignment = VerticalAlignment.Center });
             supplierBox.Items.Add(new ComboBoxItem { Content = row, Tag = spec });
         }
@@ -338,7 +338,7 @@ public sealed partial class OverviewPage : Page
             foreach (var plugin in _hostProviders.Plugins.Where(p=>PluginCatalog.Enabled("http",p.Id)))
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-                row.Children.Add(CCMonitor.V4.Prototype.Controls.ProviderIcon.Create(-2, plugin.Name, 22));
+                row.Children.Add(CCMonitor.V4.Prototype.Controls.ProviderIcon.Create(-2, plugin.Name, 22, plugin.Id));
                 row.Children.Add(new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(plugin.Name) ? plugin.Id : plugin.Name,
@@ -456,7 +456,7 @@ public sealed partial class OverviewPage : Page
         supplierBox.SelectionChanged += (_, _) => RebuildFields();
         RebuildFields();
 
-        var panel = new StackPanel { Spacing = 10, MinWidth = 360 };
+        var panel = new StackPanel { Spacing = 8, MinWidth = 360 };
         panel.Children.Add(new TextBlock
         {
             Text = "供应商决定数据来源，显示类型决定卡片排版；插件导入后会自动出现在供应商列表。",
@@ -488,15 +488,33 @@ public sealed partial class OverviewPage : Page
         {
             try
             {
-                var accountName = (nameBox.Text ?? string.Empty).Trim();
-                if (accountName.Length == 0) accountName = pluginChoice.Name;
+                var typedName = (nameBox.Text ?? string.Empty).Trim();
+                var accountName = typedName.Length > 0 ? typedName : pluginChoice.Name;
                 var values = new Dictionary<string, string>();
                 foreach (var pair in pluginInputs)
                 {
                     var value = (pair.Value.Text ?? string.Empty).Trim();
                     if (value.Length > 0) values[pair.Key] = value;
                 }
-                _hostProviders.AddAccount(pluginChoice.Id, accountName, values);
+                if (pluginChoice.Cards.Count == 0)
+                {
+                    _hostProviders.AddAccount(pluginChoice.Id, accountName, values);
+                }
+                else
+                {
+                    // 一个插件声明多张卡片时，一次添加建多个账号：
+                    // 名称为「卡片名-用户填写的名字」（未填则只用卡片名），
+                    // 注入的字段值让适配器知道每个账号负责哪个配额池。
+                    foreach (var card in pluginChoice.Cards)
+                    {
+                        var cardValues = new Dictionary<string, string>(values);
+                        foreach (var pair in card.Fields) cardValues[pair.Key] = pair.Value;
+                        string cardName = typedName.Length > 0 && card.Name.Length > 0
+                            ? $"{card.Name}-{typedName}"
+                            : (card.Name.Length > 0 ? card.Name : accountName);
+                        _hostProviders.AddAccount(pluginChoice.Id, cardName, cardValues);
+                    }
+                }
 
                 RefreshOverview();
                 NotifyBarAndSaver();
@@ -773,13 +791,13 @@ public sealed partial class OverviewPage : Page
     private FrameworkElement BuildEmptyState(string? error)
     {
         bool failed = !string.IsNullOrWhiteSpace(error);
-        var border = new Controls.GlassCard { Style = GetStyle("GlassCard"), CornerRadius = new CornerRadius(14) };
-        var sp = new StackPanel { Spacing = 9, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(0, 14, 0, 14) };
+        var border = new Controls.GlassCard { Style = GetStyle("GlassCard"), CornerRadius = new CornerRadius(12) };
+        var sp = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(0, 16, 0, 16) };
         sp.Children.Add(new FontIcon
         {
             Glyph = failed ? "\uE7BA" : "\uE8A5",
             Foreground = GetBrush(failed ? "DangerBrush" : "AccentBrush"),
-            FontSize = 23,
+            FontSize = 24,
             HorizontalAlignment = HorizontalAlignment.Center,
         });
         sp.Children.Add(new TextBlock
@@ -802,16 +820,16 @@ public sealed partial class OverviewPage : Page
     private FrameworkElement BuildProviderCard(ProviderCardSnapshot p)
     {
         var menu = BuildCardMenu(p);
-        var root = new Grid { RowSpacing = 14 };
+        var root = new Grid { RowSpacing = 16 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var header = new Grid { ColumnSpacing = 7 };
+        var header = new Grid { ColumnSpacing = 8 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var title = new TextBlock
         {
-            Text = p.Name, Style = GetStyle("CardTitle"), FontSize = 19,
+            Text = p.Name, Style = GetStyle("CardTitle"), FontSize = 20,
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         };
         ToolTipService.SetToolTip(title, string.IsNullOrWhiteSpace(p.KindName) ? p.Name : $"{p.Name} · {p.KindName}");
@@ -882,8 +900,8 @@ public sealed partial class OverviewPage : Page
         return new Controls.GlassCard
         {
             Style = GetStyle("GlassCard"),
-            CornerRadius = new CornerRadius(20),
-            Padding = new Thickness(22, 18, 22, 18),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(24, 16, 24, 16),
             Content = root,
             ContextFlyout = menu,
         };
@@ -1309,7 +1327,7 @@ public sealed partial class OverviewPage : Page
 
     private FrameworkElement BuildErrorBody(ProviderCardSnapshot p)
     {
-        var sp = new StackPanel { Spacing = 6 };
+        var sp = new StackPanel { Spacing = 8 };
         sp.Children.Add(new TextBlock
         {
             Text = p.Status == 2 ? "凭据失效" : "查询失败",
@@ -1337,7 +1355,7 @@ public sealed partial class OverviewPage : Page
     private static Brush GetBrush(string key)
     {
         if (Application.Current.Resources.TryGetValue(key, out var v) && v is Brush b) return b;
-        return new SolidColorBrush(Colors.Gray);
+        return new SolidColorBrush(UiPalette.TextSecondary);
     }
 
     private static string TrimError(string s)

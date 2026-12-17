@@ -5,12 +5,14 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
 
 using CCMonitor.V4.Prototype.Services;
 using CCMonitor.V4.Prototype.Services.Core;
+using CCMonitor.V4.Prototype.Services.Net;
 using CCMonitor.V4.Prototype.Services.Providers;
 
 namespace CCMonitor.V4.Prototype.Pages;
@@ -23,6 +25,7 @@ public sealed partial class SettingsPage : Page
     private bool _compactLayout;
     private bool _layoutApplied;
     private bool _archiveBusy;
+    private bool _syncingConnectivity;
 
     public SettingsPage()
     {
@@ -43,12 +46,20 @@ public sealed partial class SettingsPage : Page
             LocalizationService.Apply(this);
             SelectCategory(0);
             UpdateResponsiveLayout();
+            ConnectivityService.Changed += OnConnectivityChanged;
+            ConnectivityService.Updated += OnConnectivityChanged;
+            RenderConnectivityTargets();
         };
         SettingsLayout.SizeChanged += (_, _) => UpdateResponsiveLayout();
         SettingsContentScroll.SizeChanged += (_, e) =>
             GeneralAppearancePane.MinHeight = Math.Max(0, e.NewSize.Height - SettingsCategoryContent.Padding.Bottom);
         BackgroundPresetHost.SizeChanged += (_, _) => BuildBackgroundOptions();
-        Unloaded += (_, _) => BackupPassphraseBox.Password = string.Empty;
+        Unloaded += (_, _) =>
+        {
+            BackupPassphraseBox.Password = string.Empty;
+            ConnectivityService.Changed -= OnConnectivityChanged;
+            ConnectivityService.Updated -= OnConnectivityChanged;
+        };
     }
 
     private void LoadSettings()
@@ -234,25 +245,26 @@ public sealed partial class SettingsPage : Page
                 for (var i = 0; i < 2; i++)
                 {
                     SettingsCategoryList.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    SettingsCategoryList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 }
+                for (var i = 0; i < 3; i++)
+                    SettingsCategoryList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             }
             else
             {
                 SettingsCategoryList.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                for (var i = 0; i < 4; i++) SettingsCategoryList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                for (var i = 0; i < 5; i++) SettingsCategoryList.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             }
-            var categories = new[] { CategoryGeneral, CategoryBackup, CategoryPlugins, CategoryDiagnostics };
+            var categories = new[] { CategoryGeneral, CategoryConnectivity, CategoryBackup, CategoryPlugins, CategoryDiagnostics };
             for (var i = 0; i < categories.Length; i++)
             {
                 categories[i].MinHeight = compact ? 42 : 60;
                 categories[i].FontSize = compact ? 14 : 16;
-                categories[i].Padding = compact ? new Thickness(9, 4, 9, 4) : new Thickness(14, 5, 14, 5);
+                categories[i].Padding = compact ? new Thickness(8, 4, 8, 4) : new Thickness(16, 4, 16, 4);
                 Grid.SetRow(categories[i], compact ? i / 2 : i);
                 Grid.SetColumn(categories[i], compact ? i % 2 : 0);
             }
         }
-        SettingsCategoryCard.Padding = compact ? new Thickness(8) : new Thickness(16, 24, 16, 22);
+        SettingsCategoryCard.Padding = compact ? new Thickness(8) : new Thickness(16, 24, 16, 24);
     }
 
     private void OnCategoryClicked(object sender, RoutedEventArgs e)
@@ -264,11 +276,12 @@ public sealed partial class SettingsPage : Page
     private void SelectCategory(int category)
     {
         GeneralAppearancePane.Visibility = category == 0 ? Visibility.Visible : Visibility.Collapsed;
-        BackupPane.Visibility = category == 1 ? Visibility.Visible : Visibility.Collapsed;
-        if(category==2)RenderPluginGroup();
-        PluginsPane.Visibility = category == 2 ? Visibility.Visible : Visibility.Collapsed;
-        DiagnosticsPane.Visibility = category == 3 ? Visibility.Visible : Visibility.Collapsed;
-        var buttons = new[] { CategoryGeneral, CategoryBackup, CategoryPlugins, CategoryDiagnostics };
+        ConnectivityPane.Visibility = category == 1 ? Visibility.Visible : Visibility.Collapsed;
+        BackupPane.Visibility = category == 2 ? Visibility.Visible : Visibility.Collapsed;
+        if(category==3)RenderPluginGroup();
+        PluginsPane.Visibility = category == 3 ? Visibility.Visible : Visibility.Collapsed;
+        DiagnosticsPane.Visibility = category == 4 ? Visibility.Visible : Visibility.Collapsed;
+        var buttons = new[] { CategoryGeneral, CategoryConnectivity, CategoryBackup, CategoryPlugins, CategoryDiagnostics };
         for (var i = 0; i < buttons.Length; i++)
         {
             var selected = i == category;
@@ -368,7 +381,7 @@ public sealed partial class SettingsPage : Page
     {
         var swatch = new Border
         {
-            Height = 48, CornerRadius = new CornerRadius(11),
+            Height = 48, CornerRadius = new CornerRadius(12),
             Background = BackdropService.BuildBrush(preset),
         };
         if (isSelected)
@@ -390,7 +403,7 @@ public sealed partial class SettingsPage : Page
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Padding = new Thickness(2), MinWidth = 0,
-            CornerRadius = new CornerRadius(15),
+            CornerRadius = new CornerRadius(16),
             Background = null, BorderBrush = isSelected ? TryBrush("AccentBrush") : null,
             BorderThickness = new Thickness(2), Content = swatch,
         };
@@ -679,7 +692,7 @@ public sealed partial class SettingsPage : Page
             PlaceholderText = LocalizationService.T("保存这份备份时用的那句话"),
             Height = 34,
         };
-        var panel = new StackPanel { Spacing = 10 };
+        var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock
         {
             Text = Path.GetFileName(path),
@@ -805,7 +818,7 @@ public sealed partial class SettingsPage : Page
         SurfacePluginList.Children.Clear();
         Grid Row(string number, string name, string status, bool header)
         {
-            var grid = new Grid { MinHeight = header ? 35 : 48, ColumnSpacing = 5, Padding = new Thickness(6,0,4,0) };
+            var grid = new Grid { MinHeight = header ? 35 : 48, ColumnSpacing = 4, Padding = new Thickness(8,0,4,0) };
             foreach (int width in new[] { 38, 0, 61, 62 })
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width == 0 ? new GridLength(1,GridUnitType.Star) : new GridLength(width) });
             if (header) grid.Background = TryBrush("CardBackgroundBrush");
@@ -885,28 +898,184 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void OnAddCommandCodeClicked(object sender, RoutedEventArgs e)
+    private void OnOpenProviderDirClicked(object sender, RoutedEventArgs e) =>
+        OpenFolder(HostProviderService.PluginsDir);
+
+    // ------------------------------------------------------- 连通性测试
+
+    private void OnConnectivityChanged(object? sender, EventArgs e) =>
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded) return;
+            RenderConnectivityTargets();
+        });
+
+    private void RenderConnectivityTargets()
     {
+        if (ConnectivityListHost is null) return;
+        var state = ConnectivityService.State;
+
+        _syncingConnectivity = true;
         try
         {
-            var host = AppServices.HostProviders;
-            if (host.Accounts.Any(a => a.PluginId.Equals(BuiltInProviderPlugins.CommandCodeId, StringComparison.OrdinalIgnoreCase)))
+            ConnectivityAutoToggle.IsOn = state.AutoEnabled;
+            foreach (var item in ConnectivityIntervalCombo.Items.OfType<ComboBoxItem>())
             {
-                ProviderPluginStatus.Text = LocalizationService.T("CommandCode 实例已存在，到总览页填写 Key 即可。");
-                return;
+                if (int.TryParse(item.Tag?.ToString(), out var minutes) && minutes == state.IntervalMinutes)
+                {
+                    ConnectivityIntervalCombo.SelectedItem = item;
+                    break;
+                }
             }
-            host.AddAccount(BuiltInProviderPlugins.CommandCodeId, "CommandCode");
-            LoadProviderPlugins();
-            ProviderPluginStatus.Text = LocalizationService.T("已添加 CommandCode 实例；到总览页右键卡片填 API Key。");
+        }
+        finally
+        {
+            _syncingConnectivity = false;
+        }
+
+        ConnectivityListHost.Children.Clear();
+        foreach (var target in state.Targets)
+        {
+            ConnectivityListHost.Children.Add(BuildConnectivityRow(target));
+            ConnectivityListHost.Children.Add(new Border { Height = 1, Background = TryBrush("DividerBrush") });
+        }
+        ConnectivityTestButton.IsEnabled = state.Targets.Count > 0 && !ConnectivityService.IsTesting;
+    }
+
+    private FrameworkElement BuildConnectivityRow(ConnectivityTarget target)
+    {
+        var row = new Grid { MinHeight = 44, ColumnSpacing = 8, Padding = new Thickness(8, 0, 4, 0) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(74) });
+
+        var name = new TextBlock
+        {
+            Text = target.Name,
+            FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = TryBrush("TextPrimaryBrush"),
+        };
+        ToolTipService.SetToolTip(name, target.Name);
+        row.Children.Add(name);
+
+        var urlCell = new Grid();
+        urlCell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        urlCell.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var url = new TextBlock
+        {
+            Text = target.Url,
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Foreground = TryBrush("TextSecondaryBrush"),
+        };
+        ToolTipService.SetToolTip(url, target.Url);
+        var id = target.Id;
+        var remove = new Button
+        {
+            Style = TryStyle("IconButton"),
+            Content = new FontIcon { Glyph = "\uE74D", FontSize = 12 },
+            Width = 28,
+            Height = 28,
+            Padding = new Thickness(0),
+            Foreground = TryBrush("TextTertiaryBrush"),
+        };
+        ToolTipService.SetToolTip(remove, "删除此测试目标");
+        remove.Click += (_, _) => ConnectivityService.RemoveTarget(id);
+        urlCell.Children.Add(url);
+        Grid.SetColumn(remove, 1);
+        urlCell.Children.Add(remove);
+        Grid.SetColumn(urlCell, 1);
+        row.Children.Add(urlCell);
+
+        string latency;
+        Brush color;
+        if (ConnectivityService.TryGetResult(target.Id, out var result))
+        {
+            latency = result.Text;
+            color = TryBrush(result.Ok ? "SuccessBrush" : "DangerBrush")
+                ?? new SolidColorBrush(UiPalette.TextSecondary);
+            ToolTipService.SetToolTip(row, result.Ok
+                ? $"{target.Name}：{result.LatencyMs:0} ms · {result.At:HH:mm:ss}"
+                : $"{target.Name}：{result.Error} · {result.At:HH:mm:ss}");
+        }
+        else
+        {
+            latency = "未测试";
+            color = TryBrush("TextTertiaryBrush")
+                ?? new SolidColorBrush(UiPalette.TextSecondary);
+        }
+        var latencyText = new TextBlock
+        {
+            Text = latency,
+            FontSize = 12,
+            FontFamily = TryFontFamily("MonoFont") ?? new FontFamily("Consolas"),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = color,
+        };
+        Grid.SetColumn(latencyText, 2);
+        row.Children.Add(latencyText);
+        return row;
+    }
+
+    private void OnConnectivityAutoToggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncingConnectivity) return;
+        ConnectivityService.SetAuto(ConnectivityAutoToggle.IsOn);
+    }
+
+    private void OnConnectivityIntervalChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingConnectivity) return;
+        if (ConnectivityIntervalCombo.SelectedItem is ComboBoxItem item
+            && int.TryParse(item.Tag?.ToString(), out var minutes))
+            ConnectivityService.SetInterval(minutes);
+    }
+
+    private async void OnConnectivityTestClicked(object sender, RoutedEventArgs e)
+    {
+        ConnectivityTestButton.IsEnabled = false;
+        SetConnectivityStatus("正在测试…", false);
+        try
+        {
+            await ConnectivityService.TestAllAsync();
         }
         catch (Exception ex)
         {
-            ProviderPluginStatus.Text = LocalizationService.T("添加失败：") + ex.Message;
+            Program.Log("SettingsPage.OnConnectivityTestClicked", ex);
+            SetConnectivityStatus("测试失败：" + ex.Message, true);
+            return;
         }
+        finally
+        {
+            ConnectivityTestButton.IsEnabled = true;
+        }
+        SetConnectivityStatus($"测试完成 · {DateTime.Now:HH:mm:ss}", false);
     }
 
-    private void OnOpenProviderDirClicked(object sender, RoutedEventArgs e) =>
-        OpenFolder(HostProviderService.PluginsDir);
+    private void OnConnectivityAddClicked(object sender, RoutedEventArgs e)
+    {
+        var error = ConnectivityService.AddTarget(ConnectivityNameBox.Text, ConnectivityUrlBox.Text);
+        if (error.Length > 0)
+        {
+            SetConnectivityStatus(error, true);
+            return;
+        }
+        ConnectivityNameBox.Text = string.Empty;
+        ConnectivityUrlBox.Text = string.Empty;
+        SetConnectivityStatus("已添加。", false);
+    }
+
+    private void SetConnectivityStatus(string text, bool error)
+    {
+        if (ConnectivityStatusText is null) return;
+        ConnectivityStatusText.Text = text;
+        ConnectivityStatusText.Foreground = TryBrush(error ? "DangerBrush" : "TextSecondaryBrush");
+        ConnectivityStatusText.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private static Microsoft.UI.Xaml.Media.FontFamily? TryFontFamily(string key)
     {

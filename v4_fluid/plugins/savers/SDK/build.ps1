@@ -1,4 +1,4 @@
-param([string]$Gcc="gcc.exe")
+﻿param([string]$Gcc="gcc.exe")
 $ErrorActionPreference="Stop"
 $dir=New-Item -ItemType Directory -Force "$PSScriptRoot\..\lagoon"
 & $Gcc -O2 -shared "$PSScriptRoot\Example.c" "$PSScriptRoot\canvas.c" -o "$dir\saver.dll" -ld2d1 -ldwrite -lole32 -luuid -lgdi32 -luser32 -lshell32

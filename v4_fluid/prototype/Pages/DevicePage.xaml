@@ -29,22 +29,22 @@
   </Page.Resources>
 
   <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Padding="24,22,24,28" Spacing="20" MaxWidth="1272">
+    <StackPanel Padding="24,24,24,28" Spacing="20" MaxWidth="1272">
 
-      <Grid x:Name="Header" ColumnSpacing="14" MinHeight="52" Margin="0,6,0,11">
+      <Grid x:Name="Header" ColumnSpacing="16" MinHeight="52" Margin="0,8,0,12">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid ColumnSpacing="32" VerticalAlignment="Center" HorizontalAlignment="Left">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <TextBlock Text="设备" Style="{StaticResource PageTitle}" />
-          <TextBlock x:Name="SubtitleText" Text="跨设备性能监控" Grid.Column="1" Style="{StaticResource PageSubtitle}" FontSize="14" VerticalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" />
+          <TextBlock x:Name="SubtitleText" Text="跨设备性能监控" Grid.Column="1" Style="{StaticResource PageSubtitle}" VerticalAlignment="Center" Margin="0,4,0,0" TextWrapping="Wrap" />
         </Grid>
         <StackPanel x:Name="Actions" Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button x:Name="AddDeviceButton" Style="{StaticResource SecondaryButton}" MinHeight="42" MinWidth="125" CornerRadius="11" Click="OnAddDeviceClick">
-            <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE710;" FontSize="15" /><TextBlock Text="添加设备" /></StackPanel>
+          <Button x:Name="AddDeviceButton" Style="{StaticResource SecondaryButton}" MinHeight="42" MinWidth="125" CornerRadius="12" Click="OnAddDeviceClick">
+            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE710;" FontSize="14" /><TextBlock Text="添加设备" /></StackPanel>
           </Button>
-          <Button x:Name="RefreshButton" Style="{StaticResource AccentButtonStyle}" MinHeight="42" MinWidth="119" CornerRadius="11" Click="OnRefreshAllClick">
-            <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE72C;" FontSize="16" /><TextBlock Text="立即刷新" /></StackPanel>
+          <Button x:Name="RefreshButton" Style="{StaticResource AccentButtonStyle}" MinHeight="42" MinWidth="119" CornerRadius="12" Click="OnRefreshAllClick">
+            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72C;" FontSize="16" /><TextBlock Text="立即刷新" /></StackPanel>
           </Button>
         </StackPanel>
       </Grid>

@@ -33,8 +33,8 @@ public sealed class GpuCardsPanel : Grid
 
     public GpuCardsPanel()
     {
-        ColumnSpacing = 14;
-        RowSpacing = 14;
+        ColumnSpacing = 16;
+        RowSpacing = 16;
         SizeChanged += (_, e) =>
         {
             var columns = e.NewSize.Width < MetricCardLayout.TwoColumnWidth ? 1 : MaxColumns;
@@ -209,20 +209,23 @@ public sealed class GpuCardsPanel : Grid
         private readonly string _key;
         private readonly TextBlock _title;
         private readonly string _name;
+        private readonly Brush _powerBrush;
+        private double _powerMax = 300;
 
         public GpuCard(GpuMetric gpu, string key, Action<string> hide, string suffix = "")
         {
             _integrated = gpu.Kind == GpuKind.Integrated;
             _key = key;
             _name = ShortName(gpu.Name);
+            _powerBrush = Paint("BrandPurpleBrush");
 
             // 标题保持固定高度，各项读数和细条在下方独立排列。
             var body = new Grid();
 
             var header = new Grid
             {
-                ColumnSpacing = 6,
-                Margin = new Thickness(13, 9, 8, 0),
+                ColumnSpacing = 8,
+                Margin = new Thickness(12, 8, 8, 0),
                 VerticalAlignment = VerticalAlignment.Top,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
@@ -234,7 +237,7 @@ public sealed class GpuCardsPanel : Grid
             var titleRow = new Grid
             {
                 HorizontalAlignment = HorizontalAlignment.Left,
-                ColumnSpacing = 7,
+                ColumnSpacing = 8,
                 VerticalAlignment = VerticalAlignment.Center,
             };
             titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -243,7 +246,7 @@ public sealed class GpuCardsPanel : Grid
             {
                 Text = _name + suffix,
                 Style = Look("CardTitle"),
-                FontSize = 13.5,
+                FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = Paint("TextPrimaryBrush"),
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -287,7 +290,7 @@ public sealed class GpuCardsPanel : Grid
                 Style = Look("IconButton"),
                 Width = 28,
                 Height = 28,
-                Content = new FontIcon { Glyph = "\uE711", FontSize = 10 },
+                Content = new FontIcon { Glyph = "\uE711", FontSize = 12 },
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = Paint("TextTertiaryBrush"),
             };
@@ -299,14 +302,15 @@ public sealed class GpuCardsPanel : Grid
 
             var labels = _integrated
                 ? new[] { "3D 占用", "虚拟显存" }
-                : new[] { "3D 占用", "CUDA", "显存", "温度" };
+                : new[] { "3D", "CUDA", "显存", "温度", "功率" };
 
-            var cells = new Grid { ColumnSpacing = 1, Margin = new Thickness(6, 0, 6, 9) };
+            var cells = new Grid { ColumnSpacing = 1, Margin = new Thickness(8, 0, 8, 8) };
             _cells = new GpuMetricCell[labels.Length];
             for (var i = 0; i < labels.Length; i++)
             {
                 cells.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                var cell = new GpuMetricCell(labels[i], topInset: 45, separator: false, memory: _integrated ? i == 1 : i == 2);
+                var cell = new GpuMetricCell(labels[i], topInset: 45, separator: false,
+                    memory: _integrated ? i == 1 : i == 2, trend: !_integrated);
                 Grid.SetColumn(cell, i);
                 cells.Children.Add(cell);
                 _cells[i] = cell;
@@ -314,7 +318,7 @@ public sealed class GpuCardsPanel : Grid
             body.Children.Add(cells);
             body.Children.Add(header); // 标题行浮在柱子上
 
-            Root = MetricCardLayout.CreateGpuMetricCard(body, cells, minHeight: 133);
+            Root = MetricCardLayout.CreateGpuMetricCard(body, cells, minHeight: _integrated ? 133 : 152);
 
             Update(gpu);
         }
@@ -336,15 +340,31 @@ public sealed class GpuCardsPanel : Grid
             }
 
             _cells[0].Set(gpu.GpuPercent, Pct(gpu.GpuPercent));
+            _cells[0].SetTrend(gpu.GpuPercent, 100, Paint("AccentBrush"));
             _cells[1].Set(gpu.CudaPercent, Pct(gpu.CudaPercent));
+            _cells[1].SetTrend(gpu.CudaPercent, 100, Paint("BrandPurpleBrush"));
             var vramFree = !double.IsNaN(gpu.MemUsedMb) && !double.IsNaN(gpu.MemTotalMb)
                 ? Math.Max(0, gpu.MemTotalMb - gpu.MemUsedMb)
                 : double.NaN;
             _cells[2].Set(gpu.MemPercent, Pct(gpu.MemPercent),
                 double.IsNaN(vramFree) ? string.Empty : $"余 {FormatMb(vramFree)}");
+            _cells[2].SetTrend(gpu.MemPercent, 100, Paint("SuccessBrush"));
 
-            // 温度：数字显示摄氏，柱子仍按 100 °C 归一
+            // 温度：数字显示摄氏，曲线仍按 100 °C 归一
             _cells[3].Set(gpu.TempPercent, double.IsNaN(gpu.TempC) || gpu.TempC <= 0 ? "--" : $"{gpu.TempC:0} °C");
+            _cells[3].SetTrend(gpu.TempC, 100, Paint("WarningBrush"));
+
+            // 功率：没有固定上限，超过当前刻度时扩一格。
+            if (double.IsFinite(gpu.PowerW) && gpu.PowerW >= 0)
+            {
+                if (gpu.PowerW > _powerMax) _powerMax = Math.Ceiling((gpu.PowerW + 20) / 50) * 50;
+                _cells[4].Set(gpu.PowerW / _powerMax * 100, $"{gpu.PowerW:0} W");
+                _cells[4].SetTrend(gpu.PowerW, _powerMax, _powerBrush);
+            }
+            else
+            {
+                _cells[4].Set(double.NaN, "--");
+            }
         }
 
         private static string ShortName(string? name)

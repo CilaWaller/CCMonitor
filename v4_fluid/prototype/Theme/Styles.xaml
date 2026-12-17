@@ -90,14 +90,27 @@
   <SolidColorBrush x:Key="RailAlertBrush" Color="#C74357" />
   <SolidColorBrush x:Key="NeutralSoftBrush" Color="#EDF2F9" />
   <SolidColorBrush x:Key="ControlStrokeBrush" Color="#D6E0EB" />
+  <!-- 图表 / 指标配色（内存、GPU、显存、网络上下行）。C# 侧镜像见 UiPalette.cs，两边改值要同步。 -->
+  <SolidColorBrush x:Key="ChartBlueBrush" Color="#3677E8" />
+  <SolidColorBrush x:Key="ChartTealBrush" Color="#13AEA0" />
+  <SolidColorBrush x:Key="ChartPurpleBrush" Color="#9074DD" />
+  <SolidColorBrush x:Key="ChartTrackBrush" Color="#EAF0F8" />
   <FontFamily x:Key="UiFont">Microsoft YaHei UI</FontFamily>
+  <!-- 半透明叠层：颜色和透明度一起定义（前两位是 Alpha）。C# 侧对应 UiPalette.cs 的叠层部分。 -->
+  <SolidColorBrush x:Key="ChartBlueShadeBrush" Color="#183677E8" />
+  <SolidColorBrush x:Key="ChartTealShadeBrush" Color="#1813AEA0" />
+  <SolidColorBrush x:Key="BackdropWashBrush" Color="#E8FFFFFF" />
+  <SolidColorBrush x:Key="ToggleTrackStrokeBrush" Color="#7192ABBD" />
+  <SolidColorBrush x:Key="ToggleThumbBrush" Color="#FFFFFFFF" />
+  <!-- 主窗口底色；Acrylic 不可用时的回退色也用它（UiPalette.AppSurface）。 -->
+  <SolidColorBrush x:Key="AppSurfaceBrush" Color="#F4F7FB" />
   <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
   <FontFamily x:Key="NumberFont">Segoe UI Variable Display, Segoe UI</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons</FontFamily>
 
   <Style x:Key="PageTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="30" />
+    <Setter Property="FontSize" Value="28" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
   </Style>
@@ -110,7 +123,7 @@
 
   <Style x:Key="SectionTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontSize" Value="20" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
   </Style>
@@ -128,9 +141,14 @@
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
   </Style>
 
+  <!-- 正文字号（14）的次要说明文字，用于指标详情等比 Caption 更需要可读性的地方。 -->
+  <Style x:Key="BodySecondary" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+    <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+  </Style>
+
   <Style x:Key="Caption" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
   </Style>
 
@@ -143,13 +161,13 @@
 
   <Style x:Key="Mono" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
-    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
   </Style>
 
   <Style x:Key="MonoLarge" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource NumberFont}" />
-    <Setter Property="FontSize" Value="30" />
+    <Setter Property="FontSize" Value="28" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
   </Style>
@@ -158,28 +176,28 @@
     <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="16" />
   </Style>
 
   <Style x:Key="CardTight" TargetType="Border" BasedOn="{StaticResource Card}">
-    <Setter Property="Padding" Value="14" />
+    <Setter Property="Padding" Value="16" />
   </Style>
 
   <Style x:Key="Pill" TargetType="Border">
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Padding" Value="9,3.5" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8,4" />
   </Style>
 
   <Style x:Key="PillText" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
 
   <Style x:Key="Chip" TargetType="Border">
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="11,5" />
+    <Setter Property="Padding" Value="12,4" />
     <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
@@ -188,7 +206,7 @@
   <!-- Stretched list rows: a normal rounded row, never the giant "pill" ellipse. -->
   <Style x:Key="ListRow" TargetType="Border">
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="Padding" Value="12,8" />
     <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
@@ -196,24 +214,24 @@
 
   <Style x:Key="SecondaryButton" TargetType="Button">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-    <Setter Property="Background" Value="#FFFFFFFF" />
+    <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16,0" />
     <Setter Property="MinHeight" Value="34" />
   </Style>
 
   <Style x:Key="GhostButton" TargetType="Button">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
-    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontSize" Value="14" />
     <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="18" />
-    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="8,0" />
     <Setter Property="MinHeight" Value="32" />
   </Style>
 
@@ -223,14 +241,14 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="CornerRadius" Value="16" />
     <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
   </Style>
 
   <Style x:Key="QuotaBar" TargetType="ProgressBar">
     <Setter Property="MinHeight" Value="6" />
     <Setter Property="Height" Value="6" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="4" />
     <Setter Property="Background" Value="{ThemeResource TrackBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
@@ -240,7 +258,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="CornerRadius" Value="16" />
-    <Setter Property="FocusVisualPrimaryBrush" Value="#74A3D9" />
+    <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource AccentBrush}" />
     <Setter Property="FocusVisualSecondaryBrush" Value="Transparent" />
     <Setter Property="FocusVisualPrimaryThickness" Value="1" />
     <Setter Property="FocusVisualMargin" Value="-2" />
@@ -267,7 +285,7 @@
                 <VisualState x:Name="Checked">
                   <VisualState.Setters>
                     <Setter Target="Selection.Opacity" Value="1" />
-                    <Setter Target="Label.Foreground" Value="#2463CC" />
+                    <Setter Target="Label.Foreground" Value="{ThemeResource AccentBrush}" />
                     <Setter Target="Label.FontWeight" Value="Bold" />
                   </VisualState.Setters>
                 </VisualState>
@@ -310,7 +328,7 @@
     <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="19" />
+    <Setter Property="CornerRadius" Value="16" />
     <Setter Property="GlassThickness" Value="18" />
     <Setter Property="Padding" Value="20" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -372,7 +390,7 @@
   </Style>
 
   <Style x:Key="GlassCardTight" TargetType="controls:GlassCard" BasedOn="{StaticResource GlassCard}">
-    <Setter Property="Padding" Value="14" />
+    <Setter Property="Padding" Value="16" />
   </Style>
 
   <!-- 原生 ToggleSwitch 仍负责手势、键盘和无障碍。轨道 50 × 26，滑块容器 26，行程 24。 -->
@@ -479,13 +497,10 @@
                     Control.IsTemplateFocusTarget="True" />
               <controls:FloatingShadow x:Name="TrackShadow" Profile="Track" Width="50" Height="26" VerticalAlignment="Center" Opacity="0.78" />
               <Rectangle x:Name="OuterBorder" Width="50" Height="26" RadiusX="13" RadiusY="13"
-                         Stroke="#7192ABBD" StrokeThickness="1">
-                <Rectangle.Fill>
-                  <SolidColorBrush Color="#D9E2ED" />
-                </Rectangle.Fill>
+                         Stroke="{StaticResource ToggleTrackStrokeBrush}" StrokeThickness="1" Fill="{ThemeResource TrackBrush}">
               </Rectangle>
               <Rectangle x:Name="SwitchKnobBounds" Width="50" Height="26" RadiusX="13" RadiusY="13"
-                         Fill="#3477E5" Stroke="#3477E5" StrokeThickness="1" Opacity="0" />
+                         Fill="{ThemeResource AccentBrush}" Stroke="{ThemeResource AccentBrush}" StrokeThickness="1" Opacity="0" />
               <Border x:Name="TrackShine" Width="48" Height="24" BorderThickness="0" CornerRadius="12"
                       VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" Opacity="0">
                 <Border.BorderBrush>
@@ -508,9 +523,8 @@
                     Width="30" Height="26" IsHitTestVisible="False">
                 <Grid.RenderTransform><TranslateTransform x:Name="KnobTranslateTransform" /></Grid.RenderTransform>
                 <controls:FloatingShadow Profile="Knob" Width="21" Height="21" VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.25" />
-                <Border x:Name="ThumbGlass" Width="20" Height="20" BorderThickness="1" CornerRadius="10" BorderBrush="#D7E0EB"
+                <Border x:Name="ThumbGlass" Background="{StaticResource ToggleThumbBrush}" Width="20" Height="20" BorderThickness="1" CornerRadius="10" BorderBrush="{StaticResource ControlStrokeBrush}"
                         HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <Border.Background><SolidColorBrush Color="#FFFFFFFF" /></Border.Background>
                   <Ellipse x:Name="KnobGlow" Width="10" Height="3" Fill="White" Opacity="0"
                            Margin="0,1,0,0" VerticalAlignment="Top" />
                 </Border>

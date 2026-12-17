@@ -108,11 +108,11 @@ public static class GlowEffectService
                     GradientStops =
                     {
                         new GradientStop { Color = AccentColor(), Offset = 0 },
-                        new GradientStop { Color = Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), Offset = 0.55 },
+                        new GradientStop { Color = Colors.Transparent, Offset = 0.55 },
                         new GradientStop { Color = AccentColor(), Offset = 1 },
                     },
                 };
-                border.Background = new SolidColorBrush(Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
+                border.Background = new SolidColorBrush(UiPalette.WithAlpha(Colors.White, 0x10));
                 break;
 
             case "chroma":
@@ -124,29 +124,26 @@ public static class GlowEffectService
                     {
                         new GradientStop { Color = SecondaryColor(), Offset = 0 },
                         new GradientStop { Color = AccentColor(), Offset = 0.5 },
-                        new GradientStop { Color = Color.FromArgb(0xFF, 0x7F, 0x77, 0xDD), Offset = 1 },
+                        new GradientStop { Color = UiPalette.BrandPurple, Offset = 1 },
                     },
                 };
-                border.Background = new SolidColorBrush(Color.FromArgb(0x0E, 0xD8, 0x5A, 0x30));
+                border.Background = new SolidColorBrush(UiPalette.WithAlpha(SecondaryColor(), 0x0E));
                 break;
 
             default:
                 border.BorderBrush = new SolidColorBrush(AccentColor()) { Opacity = 0.75 };
-                border.Background = new SolidColorBrush(Color.FromArgb(0x10, 0x0F, 0x6C, 0xBD));
+                border.Background = new SolidColorBrush(UiPalette.WithAlpha(AccentColor(), 0x10));
                 break;
         }
     }
 
-    public static Color AccentColor() =>
-        Application.Current?.RequestedTheme == ApplicationTheme.Dark
-            ? Color.FromArgb(0xFF, 0x4C, 0xC2, 0xFF)
-            : Color.FromArgb(0xFF, 0x0F, 0x6C, 0xBD);
+    // 主窗口固定为浅色（MainWindow: RootGrid.RequestedTheme = Light），
+    // 所以悬停色跟随界面主题取 UiPalette，不再读 Application.RequestedTheme（那是系统主题，
+    // 系统切到深色时会把深色配色叠在浅色卡片上）。以后启用深色界面时，在这里按元素的 ActualTheme 分支。
+    public static Color AccentColor() => UiPalette.Accent;
 
-    public static Color SecondaryColor() =>
-        Application.Current?.RequestedTheme == ApplicationTheme.Dark
-            ? Color.FromArgb(0xFF, 0xF0, 0x99, 0x7B)
-            : Color.FromArgb(0xFF, 0xD8, 0x5A, 0x30);
+    public static Color SecondaryColor() => UiPalette.BrandCoral;
 
     public static Brush Tint(bool dark, byte alpha, Color color) =>
-        new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
+        new SolidColorBrush(UiPalette.WithAlpha(color, alpha));
 }

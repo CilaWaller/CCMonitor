@@ -183,7 +183,7 @@ public sealed partial class DevicePage : Page
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var header = new Grid { ColumnSpacing = 15 };
+        var header = new Grid { ColumnSpacing = 16 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -196,7 +196,7 @@ public sealed partial class DevicePage : Page
         };
         header.Children.Add(new Border
         {
-            Width = 46, Height = 46, CornerRadius = new CornerRadius(13),
+            Width = 46, Height = 46, CornerRadius = new CornerRadius(12),
             Background = GetBrush("AccentSoftBrush"), VerticalAlignment = VerticalAlignment.Center,
             Child = (UIElement)((DataTemplate)Resources[iconKey]).LoadContent()
         });
@@ -253,22 +253,22 @@ public sealed partial class DevicePage : Page
 
         // Four independent native gauges keep the quick comparison readable at
         // both card widths; unknown readings remain an empty track with a dash.
-        var cellsGrid = new Grid { ColumnSpacing = 7, VerticalAlignment = VerticalAlignment.Center };
+        var cellsGrid = new Grid { ColumnSpacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var labels = device.Kind == DeviceKind.OpenWrt ? new[] { "CPU", "内存", "温度", "在线设备" } : new[] { "CPU", "内存", "GPU", "显存" };
         var cells = new MistGauge[4];
         for (var i = 0; i < labels.Length; i++)
         {
             cellsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var cellStack = new StackPanel { Spacing = 11, VerticalAlignment = VerticalAlignment.Center };
+            var cellStack = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
             var cell = new MistGauge { Width = 96, Height = 96, HorizontalAlignment = HorizontalAlignment.Center };
             cell.Set(double.NaN, "—", string.Empty, MetricColor(i), 8);
             cellStack.Children.Add(new Viewbox { Stretch = Stretch.Uniform, MaxWidth = 96, MaxHeight = 96, Child = cell });
-            cellStack.Children.Add(new TextBlock { Text = labels[i], Style = GetStyle("Caption"), FontSize = 15, Foreground = GetBrush("TextSecondaryBrush"), HorizontalAlignment = HorizontalAlignment.Center });
+            cellStack.Children.Add(new TextBlock { Text = labels[i], Style = GetStyle("Caption"), FontSize = 14, Foreground = GetBrush("TextSecondaryBrush"), HorizontalAlignment = HorizontalAlignment.Center });
             Grid.SetColumn(cellStack, i);
             cellsGrid.Children.Add(cellStack);
             cells[i] = cell;
         }
-        var readings = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 18, 0, 16) };
+        var readings = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 16, 0, 16) };
         readings.Children.Add(cellsGrid);
         Grid.SetRow(readings, 1);
         body.Children.Add(readings);
@@ -281,19 +281,19 @@ public sealed partial class DevicePage : Page
 
         var footer = new Grid
         {
-            ColumnSpacing = 6, Padding = new Thickness(0, 20, 0, 0),
+            ColumnSpacing = 8, Padding = new Thickness(0, 20, 0, 0),
             BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = GetBrush("DividerBrush")
         };
         Grid.SetRow(footer, 2);
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var statusRow = new Grid { ColumnSpacing = 15, VerticalAlignment = VerticalAlignment.Center };
+        var statusRow = new Grid { ColumnSpacing = 16, VerticalAlignment = VerticalAlignment.Center };
         statusRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         statusRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var dotAndLabel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
+        var dotAndLabel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         var pill = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = GetBrush("TrackBrush"), VerticalAlignment = VerticalAlignment.Center };
-        var pillText = new TextBlock { Style = GetStyle("Caption"), FontSize = 15, Text = "待采样", Foreground = GetBrush("TextSecondaryBrush") };
+        var pillText = new TextBlock { Style = GetStyle("Caption"), FontSize = 14, Text = "待采样", Foreground = GetBrush("TextSecondaryBrush") };
         dotAndLabel.Children.Add(pill);
         dotAndLabel.Children.Add(pillText);
         statusRow.Children.Add(dotAndLabel);
@@ -319,7 +319,7 @@ public sealed partial class DevicePage : Page
             MaxLines = 1,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(15, 5, 15, 0),
+            Margin = new Thickness(16, 4, 16, 0),
         };
         // 失败详情独占一行，不挤掉时间和末尾的编辑、刷新、删除入口。
         readings.Children.Add(card.ErrorLine);
@@ -354,17 +354,17 @@ public sealed partial class DevicePage : Page
 
         var glass = new GlassCard
         {
-            Style = GetStyle("GlassCard"), Padding = new Thickness(26, 27, 26, 22),
-            Content = body, CornerRadius = new CornerRadius(19), MinHeight = 340,
+            Style = GetStyle("GlassCard"), Padding = new Thickness(24, 28, 24, 24),
+            Content = body, CornerRadius = new CornerRadius(16), MinHeight = 340,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch
         };
         glass.SizeChanged += (_, e) =>
         {
             bool small = e.NewSize.Width < 435;
             glass.MinHeight = small ? 274 : 340;
-            glass.Padding = small ? new Thickness(14, 16, 14, 13) : new Thickness(26, 27, 26, 22);
+            glass.Padding = small ? new Thickness(16, 16, 16, 12) : new Thickness(24, 28, 24, 24);
             actions.Spacing = small ? 1 : 13;
-            readings.Margin = small ? new Thickness(0, 18, 0, 16) : new Thickness(0, 29, 0, 14);
+            readings.Margin = small ? new Thickness(0, 16, 0, 16) : new Thickness(0, 28, 0, 16);
             card.UpdatedText.Visibility = e.NewSize.Width < 360 ? Visibility.Collapsed : Visibility.Visible;
         };
         AutomationProperties.SetName(glass, $"{device.Name} 设备卡");
@@ -460,10 +460,11 @@ public sealed partial class DevicePage : Page
         card.CpuCell.Set(cpuPct, Percent(cpuPct), string.Empty, MetricColor(0), 8);
         ToolTipService.SetToolTip(card.CpuCell, double.IsNaN(snapshot.CpuTempC) ? "无温度传感器" : $"CPU {snapshot.CpuTempC:0} °C");
 
-        // 内存：占用百分比 + 剩余可用
-        var memTotalGb = snapshot.MemTotalBytes / 1024d / 1024d / 1024d;
-        card.MemCell.Set(snapshot.MemPercent, Percent(snapshot.MemPercent), string.Empty, MetricColor(1), 8);
-        ToolTipService.SetToolTip(card.MemCell, memTotalGb > 0 ? $"{snapshot.MemUsedBytes / 1073741824d:0.#} / {memTotalGb:0.#} GB 已用" : "无内存信息");
+        // 内存：圆环保留占用比例，中心显示「已用/全部」
+        var memTotalGb = snapshot.MemTotalBytes / 1073741824d;
+        var memUsedGb = snapshot.MemUsedBytes / 1073741824d;
+        card.MemCell.Set(snapshot.MemPercent, PairText(memUsedGb, memTotalGb, "GB"), string.Empty, MetricColor(1), 8);
+        ToolTipService.SetToolTip(card.MemCell, memTotalGb > 0 ? $"{memUsedGb:0.#} / {memTotalGb:0.#} GB 已用" : "无内存信息");
 
         if (card.Device.Kind == DeviceKind.OpenWrt)
         {
@@ -483,12 +484,12 @@ public sealed partial class DevicePage : Page
             card.GpuCell.Set(gpuBusy, Percent(gpuBusy), string.Empty, MetricColor(2), 8);
             ToolTipService.SetToolTip(card.GpuCell, gpu.HasGpu ? gpu.Name : "未检测到显卡");
     
-            // 显存：独显专用显存、核显共享显存，都在格子下方给出剩余量
+            // 显存：独显专用显存、核显共享显存；圆环中心同样显示「已用/全部」
             var vramPct = gpu.HasGpu ? (gpu.IsIntegrated ? gpu.SharedPercent : gpu.MemPercent) : double.NaN;
             var vramUsed = gpu.HasGpu ? (gpu.IsIntegrated ? gpu.SharedUsedMb : gpu.MemUsedMb) : double.NaN;
             var vramTotal = gpu.HasGpu ? (gpu.IsIntegrated ? gpu.SharedTotalMb : gpu.MemTotalMb) : double.NaN;
             var vramFree = !double.IsNaN(vramUsed) && !double.IsNaN(vramTotal) ? Math.Max(0, vramTotal - vramUsed) : double.NaN;
-            card.VramCell.Set(vramPct, Percent(vramPct), string.Empty, MetricColor(3), 8);
+            card.VramCell.Set(vramPct, VramPairText(vramUsed, vramTotal), string.Empty, MetricColor(3), 8);
             ToolTipService.SetToolTip(card.VramCell, double.IsNaN(vramFree)
                 ? "无显存信息"
                 : $"{vramUsed:0.#} / {vramTotal:0.#} MB 已用");
@@ -527,7 +528,7 @@ public sealed partial class DevicePage : Page
             Padding = new Thickness(0),
             Background = new SolidColorBrush(Colors.Transparent),
             BorderThickness = new Thickness(0),
-            Content = new FontIcon { Glyph = glyph, FontSize = 13, Foreground = GetBrushStatic("TextSecondaryBrush") },
+            Content = new FontIcon { Glyph = glyph, FontSize = 12, Foreground = GetBrushStatic("TextSecondaryBrush") },
         };
         ToolTipService.SetToolTip(button, tooltip);
         AutomationProperties.SetName(button, tooltip);
@@ -605,7 +606,7 @@ public sealed partial class DevicePage : Page
             content.Children.Add(new TextBlock
             {
                 Text = DeviceIcons.KindLabel(option),
-                FontSize = 11.5,
+                FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
@@ -616,7 +617,7 @@ public sealed partial class DevicePage : Page
                 Tag = option,
                 IsChecked = option == (existing?.Kind ?? DeviceKind.Windows),
                 MinWidth = 0,
-                Padding = new Thickness(6, 4, 6, 4),
+                Padding = new Thickness(8, 4, 8, 4),
             };
             Grid.SetColumn(radio, i % 2);
             Grid.SetRow(radio, i / 2);
@@ -900,12 +901,24 @@ public sealed partial class DevicePage : Page
 
     private static string Percent(double value) => !double.IsFinite(value) || value < 0 ? "—" : $"{Math.Clamp(value, 0, 100):0}%";
 
+    /// <summary>圆环中心读数：已用/全部，例如 12/32GB。</summary>
+    private static string PairText(double used, double total, string unit)
+        => !double.IsFinite(used) || !double.IsFinite(total) || total <= 0
+            ? "—"
+            : $"{used:0.#}/{total:0.#}{unit}";
+
+    /// <summary>显存按总量选单位：≥1 GB 用 GB，否则用 MB。</summary>
+    private static string VramPairText(double usedMb, double totalMb)
+        => totalMb >= 1024
+            ? PairText(usedMb / 1024d, totalMb / 1024d, "GB")
+            : PairText(usedMb, totalMb, "MB");
+
     private static Windows.UI.Color MetricColor(int index) => index switch
     {
-        1 => Windows.UI.Color.FromArgb(255, 19, 174, 160),
-        2 => Windows.UI.Color.FromArgb(255, 145, 118, 220),
-        3 => Windows.UI.Color.FromArgb(255, 101, 152, 201),
-        _ => Windows.UI.Color.FromArgb(255, 54, 119, 232),
+        1 => UiPalette.ChartTeal,
+        2 => UiPalette.ChartPurple,
+        3 => UiPalette.ChartSlate,
+        _ => UiPalette.ChartBlue,
     };
 
     /// <summary>温度按 100 °C 归一，与其它占用同口径显示百分比。</summary>

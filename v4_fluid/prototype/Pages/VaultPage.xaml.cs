@@ -221,7 +221,7 @@ public sealed partial class VaultPage : Page
             Grid.SetColumnSpan(card, stacked ? 2 : 1);
             if (card is Button { Content: Controls.GlassCard { Content: StackPanel layout } surface })
             {
-                surface.Padding = stacked ? new Thickness(22) : new Thickness(32, 32, 32, 30);
+                surface.Padding = stacked ? new Thickness(24) : new Thickness(32, 32, 32, 32);
                 layout.Spacing = stacked ? 16 : 32;
             }
         }
@@ -262,13 +262,13 @@ public sealed partial class VaultPage : Page
         var title = new TextBlock
         {
             Text = KindTitle(kind),
-            Style = TryStyle("SectionTitle"), FontSize = 22,
+            Style = TryStyle("SectionTitle"), FontSize = 20,
         };
 
         var desc = new TextBlock
         {
             Text = KindDescription(kind),
-            Style = TryStyle("Caption"), FontSize = 15,
+            Style = TryStyle("Caption"), FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
         };
 
@@ -277,22 +277,22 @@ public sealed partial class VaultPage : Page
         top.Children.Add(iconBorder);
         top.Children.Add(new FontIcon
         {
-            Glyph = "\uE76C", FontSize = 13,
+            Glyph = "\uE76C", FontSize = 12,
             Foreground = TryBrush("TextTertiaryBrush"),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         });
 
-        var heading = new StackPanel { Spacing = 10 };
+        var heading = new StackPanel { Spacing = 8 };
         heading.Children.Add(title);
         heading.Children.Add(desc);
-        var footer = new Grid { ColumnSpacing = 7 };
+        var footer = new Grid { ColumnSpacing = 8 };
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(new TextBlock
         {
-            Text = count.ToString(), FontSize = 34,
+            Text = count.ToString(), FontSize = 32,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = TryBrush("TextPrimaryBrush"),
         });
@@ -321,7 +321,7 @@ public sealed partial class VaultPage : Page
         {
             Style = TryStyle("GlassCard"),
             Content = layout,
-            Padding = new Thickness(32, 32, 32, 30),
+            Padding = new Thickness(32, 32, 32, 32),
             IsTabStop = false,
         };
         // Native button activation makes the entire card accessible to keyboard and UI Automation.
@@ -426,7 +426,7 @@ public sealed partial class VaultPage : Page
         foreach (var entry in items)
         {
             bool selected = ReferenceEquals(entry, _selectedEntry);
-            var itemGrid = new Grid { ColumnSpacing = 13 };
+            var itemGrid = new Grid { ColumnSpacing = 12 };
             itemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             itemGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             itemGrid.Children.Add(EntryIcon(entry, 33));
@@ -449,8 +449,8 @@ public sealed partial class VaultPage : Page
                 Tag = entry, Content = itemGrid, MinHeight = 74,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(13),
-                Padding = new Thickness(13, 10, 13, 10),
+                BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12, 8, 12, 8),
             };
             HighlightEntry(button, selected);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, $"选择条目 {entry.Name}");
@@ -528,21 +528,21 @@ public sealed partial class VaultPage : Page
         var name = new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(entry.Name) ? "（未命名）" : entry.Name,
-            Style = TryStyle("SectionTitle"), FontSize = 22,
+            Style = TryStyle("SectionTitle"), FontSize = 20,
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(name, 1);
         header.Children.Add(name);
-        var commands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        var commands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         Button ActionButton(string label, string glyph, string color, RoutedEventHandler handler)
         {
-            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 15, Foreground = TryBrush(color) });
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14, Foreground = TryBrush(color) });
             content.Children.Add(new TextBlock { Text = label, FontSize = 14, Foreground = TryBrush(color) });
             var button = new Button
             {
                 Content = content, Style = TryStyle("GhostButton"),
-                Tag = entry, Padding = new Thickness(8, 6, 8, 6),
+                Tag = entry, Padding = new Thickness(8, 8, 8, 8),
             };
             button.Click += handler;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, $"{label} {entry.Name}");
@@ -568,18 +568,18 @@ public sealed partial class VaultPage : Page
             string raw = entry.Fields[(int)spec.Field];
             bool has = !string.IsNullOrWhiteSpace(raw);
             var field = new StackPanel { Spacing = 12 };
-            field.Children.Add(new TextBlock { Text = spec.Label, Style = TryStyle("Caption"), FontSize = 15 });
+            field.Children.Add(new TextBlock { Text = spec.Label, Style = TryStyle("Caption"), FontSize = 14 });
             var row = new Grid
             {
-                ColumnSpacing = 9, Padding = new Thickness(18, 12, 12, 12), MinHeight = 64,
-                CornerRadius = new CornerRadius(11),
-                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(230, 244, 247, 251)),
+                ColumnSpacing = 8, Padding = new Thickness(16, 12, 12, 12), MinHeight = 64,
+                CornerRadius = new CornerRadius(12),
+                Background = new SolidColorBrush(UiPalette.FrostedSurface),
             };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new TextBlock
             {
-                Text = has ? PreviewOf(raw, spec) : "未填写", FontSize = 17,
+                Text = has ? PreviewOf(raw, spec) : "未填写", FontSize = 16,
                 Foreground = TryBrush(has ? "TextPrimaryBrush" : "TextTertiaryBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -588,7 +588,7 @@ public sealed partial class VaultPage : Page
             });
             var copy = new Button
             {
-                Content = new FontIcon { Glyph = "\uE8C8", FontSize = 17, Foreground = TryBrush("AccentBrush") },
+                Content = new FontIcon { Glyph = "\uE8C8", FontSize = 16, Foreground = TryBrush("AccentBrush") },
                 Style = TryStyle("IconButton"), Width = 36, Height = 36,
                 Tag = (entry, spec), IsEnabled = has, Opacity = has ? 1 : 0.35,
             };
@@ -698,7 +698,7 @@ public sealed partial class VaultPage : Page
             {
                 Text = "请先在终端运行 codex 完成登录，或用「＋ 添加」手动填写。",
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 6, 0, 0),
+                Margin = new Thickness(0, 8, 0, 0),
             });
 
             var info = new ContentDialog
@@ -726,7 +726,7 @@ public sealed partial class VaultPage : Page
             DefaultButton = ContentDialogButton.Primary,
             Content = new StackPanel
             {
-                Spacing = 6,
+                Spacing = 8,
                 Children =
                 {
                     new TextBlock { Text = "名称：" + name, TextWrapping = TextWrapping.Wrap },
@@ -797,7 +797,7 @@ public sealed partial class VaultPage : Page
             PlaceholderText = $"例如：{KindTitle(kind)} 个人",
         };
         var inputs = new Dictionary<VaultField, Func<string>>();
-        var panel = new StackPanel { Spacing = 10, Width = 400 };
+        var panel = new StackPanel { Spacing = 8, Width = 400 };
         panel.Children.Add(nameBox);
         foreach (var spec in specs)
         {

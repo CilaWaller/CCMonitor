@@ -62,16 +62,21 @@ public sealed partial class BarPage : Page
         {
             CoreEventService.Updated -= OnQuotaUpdated;
             AppServices.HostProviders.Updated -= OnQuotaUpdated;
+            ConnectivityService.Changed -= OnConnectivityChanged;
+            ConnectivityService.Updated -= OnConnectivityChanged;
             ++_quotaBuildVersion;
         };
         Loaded += (_, _) =>
         {
             CoreEventService.Updated += OnQuotaUpdated;
             AppServices.HostProviders.Updated += OnQuotaUpdated;
+            ConnectivityService.Changed += OnConnectivityChanged;
+            ConnectivityService.Updated += OnConnectivityChanged;
             ApplyContentWidth();
             SyncSettings();
             SyncPositionUi();
             BuildQuotaItems();
+            BuildLatencyItems();
 
             BuildPreviewStyleOptions();
 
@@ -108,6 +113,7 @@ public sealed partial class BarPage : Page
         // 否则刚在总览页添加的套餐会一直停在旧列表里。
         SyncSettings();
         BuildQuotaItems();
+        BuildLatencyItems();
         RefreshSegments();
     }
 
@@ -293,6 +299,94 @@ public sealed partial class BarPage : Page
     }
 
     /// <summary>
+    /// 「延迟测试」勾选项：目标来自设置页的连通性测试列表，勾选结果写进
+    /// connectivity.json 的 ShowInBar；勾选的目标跟在套餐余量之后显示在悬浮条上。
+    /// </summary>
+    private void BuildLatencyItems() => RenderLatencyItems();
+
+    private void OnConnectivityChanged(object? sender, EventArgs e) =>
+        _viewQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded) return;
+            RenderLatencyItems();
+            RefreshSegments();
+            TaskbarBarWindow.Repaint();
+        });
+
+    private void RenderLatencyItems()
+    {
+        if (LatencyItemHost is null) return;
+        LatencyItemHost.Children.Clear();
+        LatencyItemHost.ColumnDefinitions.Clear();
+        LatencyItemHost.RowDefinitions.Clear();
+        int columns = _oneQuotaColumn ? 1 : 2;
+        for (int i = 0; i < columns; i++)
+            LatencyItemHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var targets = ConnectivityService.TargetsSnapshot();
+        LatencyEmptyText.Visibility = targets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        LatencyHintText.Text = targets.Count == 0 ? string.Empty : "勾选的目标显示在套餐余量之后";
+
+        foreach (var target in targets)
+        {
+            var id = target.Id;
+            var check = new CheckBox
+            {
+                IsChecked = target.ShowInBar,
+                MinWidth = 0,
+                VerticalAlignment = VerticalAlignment.Center,
+                Content = new TextBlock
+                {
+                    Text = target.Name,
+                    Style = TryStyle("Body"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                },
+            };
+            ToolTipService.SetToolTip(check, target.Name + " · " + target.Url);
+            check.Checked += (_, _) => ToggleLatency(id, true);
+            check.Unchecked += (_, _) => ToggleLatency(id, false);
+
+            string latencyText = "未测试";
+            Brush latencyBrush = TryBrush("TextTertiaryBrush", UiPalette.TextSecondary);
+            if (ConnectivityService.TryGetResult(id, out var latencyResult))
+            {
+                latencyText = latencyResult.Text;
+                latencyBrush = TryBrush(latencyResult.Ok ? "SuccessBrush" : "DangerBrush", UiPalette.Danger);
+            }
+            var latency = new TextBlock
+            {
+                Text = latencyText,
+                Style = TryStyle("Tiny"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+                Foreground = latencyBrush,
+            };
+
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(latency, 1);
+            grid.Children.Add(check);
+            grid.Children.Add(latency);
+
+            int index = LatencyItemHost.Children.Count;
+            if (index % columns == 0)
+                LatencyItemHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetColumn(grid, index % columns);
+            Grid.SetRow(grid, index / columns);
+            LatencyItemHost.Children.Add(grid);
+        }
+    }
+
+    private void ToggleLatency(string id, bool show)
+    {
+        ConnectivityService.SetShowInBar(id, show);
+        TaskbarBarWindow.Repaint();
+        RefreshSegments();
+    }
+
+    /// <summary>
     /// 双栏卡片必须跟随视口宽度；否则左侧卡片按内容自然宽度撑开，
     /// 右侧「显示效果」会被挤出窗口（默认 1040 宽时尤其明显）。
     /// </summary>
@@ -308,6 +402,7 @@ public sealed partial class BarPage : Page
         {
             _oneQuotaColumn = single;
             RenderQuotaItems(_quotaProviders);
+            RenderLatencyItems();
         }
         bool stacked = width < 710;
         OptionsGrid.RowSpacing = stacked ? 14 : 0;
@@ -667,7 +762,7 @@ public sealed partial class BarPage : Page
         PreviewShot.Visibility = Visibility.Collapsed;
         SkinPreviewImage.Source = ToBitmap(gallery.Selected);
         SkinPreviewImage.Visibility = Visibility.Visible;
-        ToolTipService.SetToolTip(TaskbarStrip, $"{style.Name} · 实时采样 · 按任务栏高度等比缩放，最多显示 8 项指标");
+        ToolTipService.SetToolTip(TaskbarStrip, $"{style.Name} · 实时采样 · 按任务栏高度等比缩放，最多显示 20 项指标");
     }
 
     private void RenderSegments(
@@ -691,7 +786,7 @@ public sealed partial class BarPage : Page
             : Color.FromArgb(0xFF, 0x1F, 0x23, 0x28));
         PreviewBar.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         PreviewBar.Opacity = 1;
-        PreviewBar.CornerRadius = new CornerRadius(6);
+        PreviewBar.CornerRadius = new CornerRadius(4);
 
         double systemW = 0;
         if (system.Count > 0)
@@ -851,7 +946,7 @@ public sealed partial class BarPage : Page
         var header = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 5,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
         };
         if (style.Dots)
@@ -894,7 +989,7 @@ public sealed partial class BarPage : Page
         var values = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 5,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
         };
         foreach (var (text, color) in segment.Values)
@@ -922,7 +1017,7 @@ public sealed partial class BarPage : Page
 
     private static FrameworkElement BuildCell(string label, string value, int color, double font, Color muted, BarStyleSpec style)
     {
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
+        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(new TextBlock
         {
             Text = label,
@@ -945,7 +1040,7 @@ public sealed partial class BarPage : Page
 
     private static Color ColorFromInt(int value)
     {
-        if (value == 0) return Color.FromArgb(0xFF, 0x37, 0x8A, 0xDD);
+        if (value == 0) return UiPalette.BrandBlue;
         return Color.FromArgb(
             (byte)((value >> 24) & 0xFF),
             (byte)((value >> 16) & 0xFF),

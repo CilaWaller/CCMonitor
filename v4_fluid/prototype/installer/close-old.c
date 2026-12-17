@@ -17,7 +17,7 @@ int wmain(int argc,wchar_t **argv) {
     if(snap==INVALID_HANDLE_VALUE) return 2;
     PROCESSENTRY32W entry={.dwSize=sizeof(entry)};
     int result=0;
-    if(!Process32FirstW(snap,&entry)) return 2;
+    if(!Process32FirstW(snap,&entry)) { CloseHandle(snap); return 2; }
     do {
         if(_wcsicmp(entry.szExeFile,L"CCMonitor.V4.Prototype.exe")) continue;
         BOOL force=!wcscmp(argv[2],L"confirmed");

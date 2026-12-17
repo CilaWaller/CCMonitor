@@ -16,6 +16,7 @@ using Windows.UI;
 
 using CCMonitor.V4.Prototype.Services;
 using CCMonitor.V4.Prototype.Services.Core;
+using CCMonitor.V4.Prototype.Services.Net;
 
 namespace CCMonitor.V4.Prototype;
 
@@ -162,6 +163,7 @@ public sealed partial class MainWindow : Window
             Services.Core.CoreEventService.Poll();
             CoreRuntime.RefreshIfDue();
             _ = AppServices.HostProviders.RefreshBackgroundAsync();
+            ConnectivityService.Tick();
         }
         catch (Exception ex)
         {
@@ -340,8 +342,8 @@ public sealed partial class MainWindow : Window
                 button.IsChecked = k == navKey;
                 if (button.Tag is Microsoft.UI.Xaml.Shapes.Path outline)
                     outline.Stroke = new SolidColorBrush(k == navKey
-                        ? Color.FromArgb(255, 24, 92, 184)
-                        : Color.FromArgb(255, 82, 107, 137));
+                        ? UiPalette.Accent
+                        : UiPalette.NavIcon);
             }
         }
         finally { _updatingNavSelection = false; }
@@ -590,7 +592,7 @@ public sealed partial class MainWindow : Window
             }
             catch
             {
-                RootGrid.Background = new SolidColorBrush(Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3));
+                RootGrid.Background = new SolidColorBrush(UiPalette.AppSurface);
             }
         }
     }
@@ -617,7 +619,7 @@ public sealed partial class MainWindow : Window
         RailBackground.Width = width;
         double inset = Math.Clamp((view - 1120) * .1, 0, 28);
         PageHost.Margin = new Thickness(inset, 40, inset, 0);
-        NavPane.Padding = compact ? new Thickness(10,0,10,16) : new Thickness(14,0,14,18);
+        NavPane.Padding = compact ? new Thickness(8,0,8,16) : new Thickness(16,0,16,16);
         BrandLockup.Margin = new Thickness(compact ? 8 : full ? 14 : 4,0,0,0);
         BrandTitle.FontSize = full ? 21 : 18;
         NavFooter.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
@@ -711,7 +713,7 @@ public sealed partial class MainWindow : Window
 
         var brush = TryGetBrush("TextPrimaryBrush", out var lineBrush)
             ? lineBrush
-            : new SolidColorBrush(Color.FromArgb(0xFF, 0x80, 0x80, 0x80));
+            : new SolidColorBrush(UiPalette.TextPrimary);
 
         var slope = Math.Tan(0.32); // ~18°
         var offset = height * slope;

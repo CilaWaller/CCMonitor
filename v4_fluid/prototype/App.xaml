@@ -11,7 +11,7 @@
       </ResourceDictionary.MergedDictionaries>
 
       <Style TargetType="ToggleSwitch" BasedOn="{StaticResource FloatingToggleSwitchStyle}" />
-      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
       <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
       <SolidColorBrush x:Key="AccentButtonBackground" Color="#2469CD" />
       <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#205DB8" />

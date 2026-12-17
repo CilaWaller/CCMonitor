@@ -381,7 +381,7 @@ public static class SaverOverlayWindow
         {
             Value = display,
             Height = 4,
-            CornerRadius = new CornerRadius(2),
+            CornerRadius = new CornerRadius(4),
             Foreground = new SolidColorBrush(showUsed
                 ? (used >= 90 ? Color.FromArgb(0xFF, 0xE4, 0x56, 0x4F)
                     : used >= 70 ? Color.FromArgb(0xFF, 0xE0, 0xA2, 0x3C) : Accent)

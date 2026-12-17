@@ -29,13 +29,13 @@ public sealed class MistGauge : Grid
         VerticalAlignment = VerticalAlignment.Stretch;
         IsHitTestVisible = showCenter;
         Background = new SolidColorBrush(Colors.Transparent);
-        _track = new Ellipse { Stroke = new SolidColorBrush(Color.FromArgb(255, 233, 239, 248)), Fill = new SolidColorBrush(Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        _track = new Ellipse { Stroke = new SolidColorBrush(UiPalette.ChartTrack), Fill = new SolidColorBrush(Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         _arc = new XamlPath { Fill = new SolidColorBrush(Colors.Transparent), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Stretch = Stretch.None, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         Children.Add(_track);
         Children.Add(_arc);
         var center = new StackPanel { Spacing = 0, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
-        _value = new TextBlock { Text = "—", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(255, 27, 45, 69)), HorizontalAlignment = HorizontalAlignment.Center };
-        _caption = new TextBlock { Visibility = Visibility.Collapsed, FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromArgb(255, 92, 111, 139)), HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        _value = new TextBlock { Text = "—", FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(UiPalette.TextPrimary), HorizontalAlignment = HorizontalAlignment.Center };
+        _caption = new TextBlock { Visibility = Visibility.Collapsed, FontSize = 12, Foreground = new SolidColorBrush(UiPalette.TextSecondary), HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         if (showCenter)
         {
             center.Children.Add(_value);
@@ -55,6 +55,8 @@ public sealed class MistGauge : Grid
         if (!changed) return;
         _percent = next;
         _value.Text = string.IsNullOrWhiteSpace(text) ? "—" : text;
+        // 中心读数既可能是 37%，也可能是 12/32GB 这类长文本；按长度收字号，避免溢出圆环。
+        _value.FontSize = _value.Text.Length <= 5 ? 18 : _value.Text.Length <= 7 ? 15.5 : 12.5;
         _caption.Text = caption ?? string.Empty;
         _caption.Visibility = _caption.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (!_lastAccent.Equals(accent))

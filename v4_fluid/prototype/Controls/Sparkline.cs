@@ -31,7 +31,7 @@ public sealed class Sparkline : Grid
     public Sparkline()
     {
         IsHitTestVisible = false;
-        _area.Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(18, 60, 120, 140));
+        _area.Fill = new SolidColorBrush(UiPalette.WithAlpha(UiPalette.SparkDefault, 18));
         _area.StrokeThickness = 0;
         _line.StrokeThickness = 1.8;
         Children.Add(_area);
@@ -47,14 +47,14 @@ public sealed class Sparkline : Grid
         // fixed teal blob made the memory card read like a leftover progress bar).
         var color = stroke is SolidColorBrush sb
             ? Windows.UI.Color.FromArgb(10, sb.Color.R, sb.Color.G, sb.Color.B)
-            : Windows.UI.Color.FromArgb(10, 60, 120, 140);
+            : UiPalette.WithAlpha(UiPalette.SparkDefault, 10);
         _area.Fill = new SolidColorBrush(color);
         _line.StrokeThickness = 1.8;
         // Solid head dot marks the newest sample, so a flat run still reads as a live
         // curve rather than a divider line.
         _head.Fill = new SolidColorBrush(stroke is SolidColorBrush head
             ? Windows.UI.Color.FromArgb(255, head.Color.R, head.Color.G, head.Color.B)
-            : Windows.UI.Color.FromArgb(255, 60, 120, 140));
+            : UiPalette.SparkDefault);
         _capacity = Math.Max(8, capacity);
         _max = max <= 0 ? 100 : max;
         Redraw();

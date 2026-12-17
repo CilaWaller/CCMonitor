@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace CCMonitor.V4.Prototype.Controls;
 
-/// <summary>显卡指标单元，浅色轨道内按有效读数绘制短条。</summary>
+/// <summary>显卡指标单元，浅色轨道内按有效读数绘制短条；CUDA 卡可用曲线代替短条。</summary>
 public sealed class GpuMetricCell : Grid
 {
     private readonly Border _fill;
@@ -16,19 +16,22 @@ public sealed class GpuMetricCell : Grid
     private readonly Run _unit;
     private readonly TextBlock _sub;
     private readonly Grid _track;
+    private readonly Sparkline? _spark;
     private double _percent = double.NaN;
+    private double _trendMax = double.NaN;
+    private Brush? _trendBrush;
 
-    public GpuMetricCell(string label, double topInset, bool separator, bool memory = false)
+    public GpuMetricCell(string label, double topInset, bool separator, bool memory = false, bool trend = false)
     {
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
         // 透明底保留整列的点击范围与提示，空槽沿用卡片本身的底色。
         Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        _track = new Grid { Height = 5, CornerRadius = new CornerRadius(3), Background = Paint("TrackBrush"), Margin = new Thickness(0, 5, 0, 3) };
+        _track = new Grid { Height = 5, CornerRadius = new CornerRadius(3), Background = Paint("TrackBrush"), Margin = new Thickness(0, 4, 0, 4) };
         _fill = new Border
         {
             HorizontalAlignment = HorizontalAlignment.Left,
-            Background = new SolidColorBrush(memory ? Windows.UI.Color.FromArgb(255, 17, 169, 157) : Windows.UI.Color.FromArgb(255, 54, 119, 232)),
+            Background = new SolidColorBrush(memory ? UiPalette.ChartTeal : UiPalette.ChartBlue),
             Width = 0, CornerRadius = new CornerRadius(3),
             IsHitTestVisible = false,
         };
@@ -37,7 +40,7 @@ public sealed class GpuMetricCell : Grid
         var content = new StackPanel
         {
             Spacing = 2,
-            Padding = new Thickness(8, 0, 7, 0),
+            Padding = new Thickness(8, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, topInset, 0, 0),
             IsHitTestVisible = false,
@@ -65,17 +68,26 @@ public sealed class GpuMetricCell : Grid
         var value = new TextBlock
         {
             Style = Look("MonoLarge"),
-            FontSize = 23,
+            FontSize = 24,
             FontWeight = FontWeights.SemiBold,
             Foreground = Paint("TextPrimaryBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
         _number = new Run { Text = "--" };
-        _unit = new Run { FontSize = 13, FontWeight = FontWeights.Medium, Foreground = Paint("TextSecondaryBrush") };
+        _unit = new Run { FontSize = 12, FontWeight = FontWeights.Medium, Foreground = Paint("TextSecondaryBrush") };
         value.Inlines.Add(_number);
         value.Inlines.Add(_unit);
         content.Children.Add(value);
-        content.Children.Add(_track);
+        if (trend)
+        {
+            // 曲线替代短条：同一格内保留数字，下方画历史走势。
+            _spark = new Sparkline { Height = 26, Margin = new Thickness(0, 8, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            content.Children.Add(_spark);
+        }
+        else
+        {
+            content.Children.Add(_track);
+        }
         _sub = new TextBlock
         {
             Style = Look("Tiny"),
@@ -86,6 +98,20 @@ public sealed class GpuMetricCell : Grid
         content.Children.Add(_sub);
         Children.Add(content);
         _track.SizeChanged += (_, _) => UpdateFill();
+    }
+
+    /// <summary>曲线模式：推入一个历史样本；max 变化时重新配置刻度。</summary>
+    public void SetTrend(double value, double max, Brush stroke)
+    {
+        if (_spark is null) return;
+        if (!double.IsFinite(max) || max <= 0) max = 100;
+        if (!_trendMax.Equals(max) || !ReferenceEquals(_trendBrush, stroke))
+        {
+            _trendMax = max;
+            _trendBrush = stroke;
+            _spark.Configure(stroke, 60, max);
+        }
+        _spark.Push(value);
     }
 
     public void Set(double percent, string text, string sub = "")

@@ -1,4 +1,4 @@
-param([string]$Dotnet="dotnet.exe")
+﻿param([string]$Dotnet="dotnet.exe")
 $ErrorActionPreference="Stop"
 $root=(Resolve-Path "$PSScriptRoot\..\..\..").Path
 $dir=New-Item -ItemType Directory -Force "$PSScriptRoot\..\violet"

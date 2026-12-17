@@ -707,7 +707,9 @@ static void load_legacy_providers(ccm_config *cfg, const json_t *j,
     }
     {
         int k;
-        for (k = 0; k < CCM_KIND_COUNT; ++k) {
+        const int legacy_count =
+            (int)(sizeof(LEGACY_ORDER) / sizeof(LEGACY_ORDER[0]));
+        for (k = 0; k < legacy_count; ++k) {
             const ccm_provider_kind *kind = provider_kind(LEGACY_ORDER[k]);
             int pobj, dup = 0;
             if (!kind) continue;

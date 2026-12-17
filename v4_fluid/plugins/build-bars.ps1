@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Destination,[Parameter(Mandatory)][string]$HostDll)
+﻿param([Parameter(Mandatory)][string]$Destination,[Parameter(Mandatory)][string]$HostDll)
 $ErrorActionPreference='Stop'
 $dotnet=Join-Path $PSScriptRoot '..\..\tools\dotnet'
 $ref=Get-ChildItem "$dotnet\packs\Microsoft.NETCore.App.Ref\8.*\ref\net8.0\*.dll" | ForEach-Object { '/r:'+$_.FullName }

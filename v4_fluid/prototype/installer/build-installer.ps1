@@ -1,4 +1,4 @@
-# 构建 CCMonitor V4 安装包（Inno Setup 6，单中文界面）
+﻿# 构建 CCMonitor V4 安装包（Inno Setup 6，单中文界面）
 # 前置：dist\CCMonitor.V4\ 已由 pack.ps1 生成，且已清理非中文语言资源
 #
 # 版本号来自 v4_fluid\VERSION.txt（唯一来源）；.iss 里也是 FileRead 同一个文件，

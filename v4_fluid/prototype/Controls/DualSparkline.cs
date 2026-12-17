@@ -28,7 +28,7 @@ public sealed class DualSparkline : Grid
         Children.Add(_downHead);
         Children.Add(_upHead);
         SizeChanged += (_, _) => Redraw();
-        Configure(Color.FromArgb(255, 54, 119, 255), Color.FromArgb(255, 12, 183, 161));
+        Configure(UiPalette.ChartBlue, UiPalette.ChartTeal);
     }
 
     public void Configure(Color down, Color up, int capacity = 24)

@@ -1,4 +1,4 @@
-# build-all.ps1 — 一键构建（换机后从这里开始）
+﻿# build-all.ps1 — 一键构建（换机后从这里开始）
 #
 #   .\build-all.ps1                递增 PATCH 版本 → 编译 → 自包含 dist → 安装包
 #   .\build-all.ps1 -NoBump       不递增版本，仅重建（重跑/复现）
@@ -111,6 +111,13 @@ Write-Host "== 1/4 原型 Release 构建 =="
 $makePri = "C:\Program Files (x86)\Windows Kits\10\bin\x64\makepri.exe"
 $priArgs = @()
 if (Test-Path -LiteralPath $makePri) { $priArgs = @("-p:MakePriExeFullPath=$makePri") }
+# 干净快照：先构建 core_dll 并放到 csproj 期望的位置（原仓库依赖历史产物）。
+& (Join-Path $root 'v4_fluid\plugins\build-native.ps1')
+if ($LASTEXITCODE -ne 0) { throw "native build failed: $LASTEXITCODE" }
+$coreDst = Join-Path $root 'v4_fluid\core_dll\build'
+New-Item -ItemType Directory -Force $coreDst | Out-Null
+Copy-Item (Join-Path $prototype 'build\native413\ccm_core.dll') (Join-Path $coreDst 'ccm_core.dll') -Force
+
 & "$env:DOTNET_ROOT\dotnet.exe" build $csproj -c Release @noRestore @priArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet build failed: $LASTEXITCODE" }
 
@@ -123,7 +130,6 @@ Write-Host "== 2/4 屏保（原生 scr，单文件内置多套主题） =="
 # 4.4.0 起第 2 步走 scr\styles 的多主题链路（由 build-themes.ps1 将默认主题编进同一个
 # CCMonitor.scr）。旧的 GDI 单版式构建 v4_fluid\scr\build.ps1 仍然保留可单独运行，
 # 其产物被本步覆盖前已留档在 scr\out\legacy\CCMonitor-4.3.5-gdi.scr。
-& (Join-Path $root 'v4_fluid\plugins\build-native.ps1')
 & (Join-Path $root 'v4_fluid\scr\styles\build-themes.ps1')
 if ($LASTEXITCODE -ne 0) { throw "saver build failed: $LASTEXITCODE" }
 $builtScr = Join-Path $root 'v4_fluid\scr\out\CCMonitor.scr'
